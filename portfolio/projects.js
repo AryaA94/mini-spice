@@ -274,6 +274,8 @@ window.PROFILE = {
   name: "Arya Ananda",
   role: "Electrical Engineering · Western University",
   location: "London, Ontario",
+  // optional: a drawing of yourself ("img/me.png") to use instead of the little chip mascot
+  mascot: "",
   intro:
     "Electrical engineering student at Western. I build hardware that senses things and software that makes sense of it. This is everything I've made so far.",
   about: {

@@ -3,8 +3,8 @@
 
   const PROJECTS = window.PROJECTS || [];
   const PROFILE = window.PROFILE || {};
-  // only allow http(s), mailto and relative links from the data file
-  const safeUrl = (u) => (/^(https?:|mailto:|#|\.?\/|[\w-]+\.\w+)/i.test(String(u || "").trim()) && !/^\s*(javascript|data|vbscript):/i.test(u) ? u : "#");
+  // block script-ish URLs from the data file; plain relative paths ("img/me.jpg") are fine
+  const safeUrl = (u) => (/^\s*(javascript|data|vbscript):/i.test(String(u || "")) ? "#" : String(u || "#"));
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;

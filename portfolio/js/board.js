@@ -4,13 +4,9 @@
 
 import * as THREE from "./three.module.min.js";
 import { OrbitControls } from "./OrbitControls.js";
-import { RoomEnvironment } from "./RoomEnvironment.js";
-import { EffectComposer } from "./post/EffectComposer.js";
-import { RenderPass } from "./post/RenderPass.js";
-import { UnrealBloomPass } from "./post/UnrealBloomPass.js";
-import { OutputPass } from "./post/OutputPass.js";
-import { ShaderPass } from "./post/ShaderPass.js";
+import { toonMat, outlineGroup, outlineChildren, outlineBox, setOutlinesVisible } from "./toon.js";
 import { buildBench } from "./bench.js";
+import { initMascot } from "./mascot.js";
 import { GCODE as CHECKED_GCODE, CHECK } from "./intro-gcode.js";
 import { TOOLS, POCKET_DEPTH, MAIN_POCKET, EXP_BOARD, plan, layout, program } from "./fixture.js";
 
@@ -39,6 +35,8 @@ const store = {
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 // ?speed=N runs the intro N times faster (for testing on slow machines)
 const SPEED = clamp(Number(new URLSearchParams(location.search).get("speed")) || 1, 1, 40);
+// ?fixed pins quality at the top level (for screenshots and measuring)
+const FIXED = new URLSearchParams(location.search).has("fixed");
 const easeOut = (t) => 1 - Math.pow(1 - t, 3);
 const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const easeBack = (t) => { const c = 1.25; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
@@ -55,32 +53,28 @@ try {
 }
 // resolution adapts to the device: start a bit low on phones, then step up or
 // down from measured frame times (see adaptQuality in the main loop)
-const MAX_DPR = Math.min(devicePixelRatio || 1, lite ? 1.25 : 1.5);
-const MIN_DPR = lite ? 0.6 : 0.75;
-// quality tier: 0 = everything, 1 = no glow/blur passes, 2 = also no shadows.
+const MAX_DPR = Math.min(devicePixelRatio || 1, lite ? 1.5 : 2);
+const MIN_DPR = lite ? 0.7 : 0.85;
+// quality tier: 0 = everything, 1 = no shadows, 2 = also no outlines.
 // What worked last visit is remembered so the next one starts smooth.
-const saved = (() => { try { return JSON.parse(store.get("aa-gfx") || "null"); } catch { return null; } })();
+const saved = FIXED ? null : (() => { try { return JSON.parse(store.get("aa-gfx") || "null"); } catch { return null; } })();
 // start one level better than last time, so a device that was only slow once can recover
-let tier = saved && saved.v === 2 ? Math.max(0, saved.tier - 1) : 0;
-let dpr = saved && saved.v === 2 ? clamp(saved.dpr, MIN_DPR, MAX_DPR) : lite ? Math.min(MAX_DPR, 1) : Math.min(MAX_DPR, 1.25);
+let tier = saved && saved.v === 3 ? Math.max(0, saved.tier - 1) : 0;
+let dpr = saved && saved.v === 3 ? clamp(saved.dpr, MIN_DPR, MAX_DPR) : Math.min(MAX_DPR, lite ? 1.25 : 1.5);
 renderer.setPixelRatio(dpr);
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 0.95;
-renderer.shadowMap.enabled = tier < 2;
-renderer.shadowMap.type = lite ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
+// flat colours: no tone mapping, no environment map, no post-processing passes
+renderer.shadowMap.enabled = tier < 1;
+renderer.shadowMap.type = THREE.BasicShadowMap; // hard edges: the cheapest filter, and it suits the cartoon look
 // shadows only move when something casting them moves, so they are redrawn on
 // demand (markShadows) instead of every frame
 renderer.shadowMap.autoUpdate = false;
 renderer.shadowMap.needsUpdate = true;
 const markShadows = () => { renderer.shadowMap.needsUpdate = true; };
 
+const BG = 0xf3ead7; // paper cream
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x131115);
-scene.fog = new THREE.Fog(0x131115, 750, 1900);
+scene.background = new THREE.Color(BG);
 const BENCH_Y = -62; // bench top, under the vise
-const pmrem = new THREE.PMREMGenerator(renderer);
-scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-scene.environmentIntensity = 0.32;
 
 const camera = new THREE.PerspectiveCamera(30, 1, 5, 5000);
 const controls = new OrbitControls(camera, canvas);
@@ -89,15 +83,14 @@ Object.assign(controls, {
   minDistance: 110, maxDistance: 900, minPolarAngle: 0.12, maxPolarAngle: 1.22,
 });
 
-scene.add(new THREE.HemisphereLight(0xfff3e4, 0x1b1622, 0.45));
-const key = new THREE.DirectionalLight(0xfff0dc, 2.3);
+scene.add(new THREE.HemisphereLight(0xffffff, 0xd8c4a0, 1.15));
+const key = new THREE.DirectionalLight(0xfff6e6, 1.75);
 key.position.set(-150, 320, 190);
 key.castShadow = true;
-key.shadow.mapSize.set(lite ? 1024 : 2048, lite ? 1024 : 2048);
 {
   // desktop: shadows across the near bench too; phones: just the plate
   const half = lite ? Math.max(STOCK.x[1] - STOCK.x[0], STOCK_D) / 2 + 60 : 470;
-  if (!lite) key.shadow.mapSize.set(2048, 2048);
+  key.shadow.mapSize.set(lite ? 1024 : 1536, lite ? 1024 : 1536);
   Object.assign(key.shadow.camera, { left: -half, right: half, top: half, bottom: -half, near: 50, far: 1200 });
   key.position.z += STOCK_ZC;
   key.target.position.set(0, 0, STOCK_ZC);
@@ -106,40 +99,6 @@ key.shadow.mapSize.set(lite ? 1024 : 2048, lite ? 1024 : 2048);
 key.shadow.bias = -0.0008;
 key.shadow.normalBias = 1.2;
 scene.add(key);
-const rim = new THREE.DirectionalLight(0xa58bff, 0.35);
-rim.position.set(220, 140, -240);
-scene.add(rim);
-
-// bloom makes the LEDs, traces and screens glow; skipped on phones
-let composer = null;
-const tiltPasses = [];
-if (!lite && tier === 0) {
-  // the composer's own target needs MSAA, or edges come out jagged
-  const target = new THREE.WebGLRenderTarget(innerWidth * dpr, innerHeight * dpr, { type: THREE.HalfFloatType, samples: 4 });
-  composer = new EffectComposer(renderer, target);
-  composer.addPass(new RenderPass(scene, camera));
-  composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.45, 0.45, 0.92));
-  // tilt-shift: a soft blur toward the top and bottom of the frame, so the
-  // bench reads like a miniature and the eye goes to the board
-  for (const dir of [[1, 0], [0, 1]]) {
-    const pass = new ShaderPass({
-      uniforms: { tDiffuse: { value: null }, delta: { value: new THREE.Vector2() }, dir: { value: new THREE.Vector2(...dir) }, focus: { value: 0.53 }, band: { value: 0.27 } },
-      vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
-      fragmentShader: `uniform sampler2D tDiffuse; uniform vec2 delta; uniform vec2 dir; uniform float focus; uniform float band; varying vec2 vUv;
-        void main(){
-          float k = smoothstep(band, band + 0.32, abs(vUv.y - focus));
-          vec2 st = dir * delta * 2.4 * k;
-          vec4 c = texture2D(tDiffuse, vUv) * 0.2270270;
-          c += (texture2D(tDiffuse, vUv + st * 1.3846) + texture2D(tDiffuse, vUv - st * 1.3846)) * 0.3162162;
-          c += (texture2D(tDiffuse, vUv + st * 3.2308) + texture2D(tDiffuse, vUv - st * 3.2308)) * 0.0702703;
-          gl_FragColor = c;
-        }`,
-    });
-    tiltPasses.push(pass);
-    composer.addPass(pass);
-  }
-  composer.addPass(new OutputPass());
-}
 
 /* camera framing: the view direction stays fixed, the distance fits the width */
 const OVERVIEW_DIR = new THREE.Vector3(0, 0.74, 0.67).normalize();
@@ -178,8 +137,6 @@ let viewOffset = { x: 0, y: 0, tx: 0, ty: 0 };
 function resize() {
   const w = innerWidth, h = innerHeight;
   renderer.setSize(w, h, false);
-  if (composer) { composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(w, h); }
-  for (const p of tiltPasses) p.uniforms.delta.value.set(1 / (w * renderer.getPixelRatio()), 1 / (h * renderer.getPixelRatio()));
   camera.aspect = w / h;
   applyViewOffset();
 }
@@ -199,7 +156,9 @@ resize();
 
 /* ================= the stock: a height map ================= */
 
-const RES = lite ? 1.0 : 0.5; // mm per sample
+// mm per sample. 0.5 mm was ~414k triangles drawn every frame on desktop; 1 mm is
+// a quarter of that and the engraving still reads. Phones use 1.25 mm.
+const RES = lite ? 1.25 : 1.0;
 const SX = STOCK.x, SY = STOCK.y;
 const NX = Math.round((SX[1] - SX[0]) / RES) + 1;
 const NZ = Math.round((SY[1] - SY[0]) / RES) + 1;
@@ -229,13 +188,13 @@ hmGeo.setAttribute("normal", nrmAttr);
 hmGeo.setAttribute("color", colAttr);
 hmGeo.setIndex(new THREE.BufferAttribute(hmIdx, 1));
 hmGeo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 200);
-const aluMat = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 1, roughness: 0.42 });
+const aluMat = toonMat({ vertexColors: true, metalness: 1, roughness: 0.42 });
 const stockTop = new THREE.Mesh(hmGeo, aluMat);
 stockTop.receiveShadow = true;
 scene.add(stockTop);
 
 // the four sides follow the top surface's edge, so facing the top shows on them
-const sideMat = new THREE.MeshStandardMaterial({ color: 0x5d6168, metalness: 1, roughness: 0.55, side: THREE.DoubleSide });
+const sideMat = toonMat({ color: 0x9aa3b8, side: THREE.DoubleSide });
 const strips = [];
 function makeStrip(cells, normal) {
   const n = cells.length, p = new Float32Array(n * 6), nr = new Float32Array(n * 6), idx = [];
@@ -279,7 +238,7 @@ function resetStock() {
   let seed = 7;
   const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
   for (let k = 0; k < NX * NZ; k++) {
-    const s = 0.34 + rnd() * 0.03; // raw mill-finish plate: duller and darker than a cut face
+    const s = 0.5 + rnd() * 0.02; // raw mill-finish plate: duller and darker than a cut face
     hmCol[k * 3] = s; hmCol[k * 3 + 1] = s * 1.02; hmCol[k * 3 + 2] = s * 1.05;
     hmPos[k * 3 + 1] = 0;
     hmNrm[k * 3] = 0; hmNrm[k * 3 + 1] = 1; hmNrm[k * 3 + 2] = 0;
@@ -319,7 +278,7 @@ function stampSeg(ax, ay, az, bx, by, bz, tool, along) {
       // tool marks: the cutter's trailing edge leaves arcs of its own radius
       // (constant along-path position minus the half-chord); engravings are dark
       const arc = along + t * L - Math.sqrt(Math.max(0, r * r - d2));
-      const s = tool.v ? 0.16 + 0.3 * Math.min(1, (h - z) / 0.45) : face ? 0.64 + 0.035 * Math.cos(arc * 1.3) : 0.55 + 0.03 * Math.cos(arc * 2.2);
+      const s = tool.v ? 0.05 + 0.2 * Math.min(1, (h - z) / 0.45) : face ? 0.64 + 0.035 * Math.cos(arc * 1.3) : 0.57 + 0.035 * Math.cos(arc * 2.2);
       hmCol[k * 3] = s * 0.985; hmCol[k * 3 + 1] = s; hmCol[k * 3 + 2] = s * 1.02;
       touched = true;
     }
@@ -364,9 +323,9 @@ function stripeTexture() {
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   return t;
 }
-const steel = new THREE.MeshStandardMaterial({ color: 0xb8bdc4, metalness: 1, roughness: 0.25 });
-const paint = new THREE.MeshStandardMaterial({ color: 0x24262b, metalness: 0.4, roughness: 0.5 });
-const carbide = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 1, roughness: 0.3, map: stripeTexture() });
+const steel = toonMat({ color: 0xb8bdc4, metalness: 1, roughness: 0.25 });
+const paint = toonMat({ color: 0x24262b, metalness: 0.4, roughness: 0.5 });
+const carbide = toonMat({ color: 0xffffff, metalness: 1, roughness: 0.3, map: stripeTexture() });
 const toolRig = new THREE.Group();
 const holder = new THREE.Group();
 {
@@ -564,19 +523,19 @@ const P = (bx, by, y = BT) => new THREE.Vector3(bx, y, -by);
 
 // materials shared by the parts (X-ray fades them all)
 const M = {
-  plastic: new THREE.MeshStandardMaterial({ color: 0x17171a, roughness: 0.55, metalness: 0 }),
-  tin: new THREE.MeshStandardMaterial({ color: 0xd2d4d8, roughness: 0.3, metalness: 1 }),
-  gold: new THREE.MeshStandardMaterial({ color: 0xe0b45c, roughness: 0.3, metalness: 1 }),
-  can: new THREE.MeshStandardMaterial({ color: 0xc9ccd2, roughness: 0.22, metalness: 1 }),
-  substrate: new THREE.MeshStandardMaterial({ color: 0x23272d, roughness: 0.6 }),
-  bga: new THREE.MeshStandardMaterial({ color: 0x2e3b2f, roughness: 0.6 }),
-  anod: new THREE.MeshStandardMaterial({ color: 0x5e2f9c, roughness: 0.35, metalness: 0.65 }),
-  green: new THREE.MeshStandardMaterial({ color: 0x2f8a4a, roughness: 0.6 }),
-  ceramic: new THREE.MeshStandardMaterial({ color: 0xc7a46e, roughness: 0.6 }),
-  sleeve: new THREE.MeshStandardMaterial({ color: 0x1c1a24, roughness: 0.45, metalness: 0.2 }),
-  white: new THREE.MeshStandardMaterial({ color: 0xeeeeee, roughness: 0.5 }),
-  oledPcb: new THREE.MeshStandardMaterial({ color: 0x1b2433, roughness: 0.6 }),
-  glass: new THREE.MeshStandardMaterial({ color: 0x050507, roughness: 0.1, metalness: 0.2 }),
+  plastic: toonMat({ color: 0x17171a, roughness: 0.55, metalness: 0 }),
+  tin: toonMat({ color: 0xd2d4d8, roughness: 0.3, metalness: 1 }),
+  gold: toonMat({ color: 0xe0b45c, roughness: 0.3, metalness: 1 }),
+  can: toonMat({ color: 0xc9ccd2, roughness: 0.22, metalness: 1 }),
+  substrate: toonMat({ color: 0x23272d, roughness: 0.6 }),
+  bga: toonMat({ color: 0x2e3b2f, roughness: 0.6 }),
+  anod: toonMat({ color: 0x5e2f9c, roughness: 0.35, metalness: 0.65 }),
+  green: toonMat({ color: 0x2f8a4a, roughness: 0.6 }),
+  ceramic: toonMat({ color: 0xc7a46e, roughness: 0.6 }),
+  sleeve: toonMat({ color: 0x1c1a24, roughness: 0.45, metalness: 0.2 }),
+  white: toonMat({ color: 0xeeeeee, roughness: 0.5 }),
+  oledPcb: toonMat({ color: 0x1b2433, roughness: 0.6 }),
+  glass: toonMat({ color: 0x050507, roughness: 0.1, metalness: 0.2 }),
 };
 const xrayMats = Object.values(M);
 
@@ -599,7 +558,7 @@ function textTexture(lines, w, h, { color = "#9d9aa4", px = 26, bold = false, al
   return t;
 }
 function decal(tex, w, h, y) {
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: tex, transparent: true, roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -2 }));
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), toonMat({ map: tex, transparent: true, roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -2 }));
   m.rotation.x = -Math.PI / 2;
   m.position.y = y;
   m.material.userData.alpha = true; // text decals always need blending
@@ -627,16 +586,15 @@ const glowTex = (() => {
   x.fillStyle = g; x.fillRect(0, 0, 64, 64);
   return new THREE.CanvasTexture(c);
 })();
-// a soft halo that follows a material's emissive brightness (phones only; desktop has bloom)
+// a soft halo that follows a material's emissive brightness (stands in for a bloom pass, which is much dearer)
 function addGlow(mesh, mat, size = 7) {
-  if (!lite) return;
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: mat.emissive, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 }));
   sp.scale.set(size, size, 1);
   mesh.add(sp);
   glows.push({ sp, mat });
 }
 function led(color, x, z) {
-  const mat = new THREE.MeshStandardMaterial({ color: 0x222222, emissive: color, emissiveIntensity: 0, roughness: 0.3 });
+  const mat = toonMat({ color: 0x222222, emissive: color, emissiveIntensity: 0, roughness: 0.3 });
   const m = box(1.6, 0.7, 0.9, mat, x, 0, z);
   addGlow(m, mat, 6);
   return { mesh: m, mat };
@@ -715,7 +673,7 @@ const MODELS = {
     const g = new THREE.Group(), leds = [];
     g.add(box(17, 0.8, 17, M.substrate, -3, 0, 0));
     for (let l = 0; l < 3; l++) for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) {
-      const mat = new THREE.MeshStandardMaterial({ color: 0x9fc2ff, emissive: 0x3d7bff, emissiveIntensity: 0, roughness: 0.15, transparent: true, opacity: 0.9 });
+      const mat = toonMat({ color: 0x9fc2ff, emissive: 0x3d7bff, emissiveIntensity: 0, roughness: 0.15, transparent: true, opacity: 0.9 });
       const m = new THREE.Mesh(new THREE.SphereGeometry(1.25, 14, 10), mat);
       m.position.set(-3 + (c - 1) * 5, 3.2 + l * 4.5, (r - 1) * 5);
       m.castShadow = true;
@@ -725,7 +683,7 @@ const MODELS = {
     }
     for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) g.add(cyl(0.18, 12.5, M.tin, -3 + (c - 1) * 5, 0.8, (r - 1) * 5, 6));
     for (let l = 0; l < 3; l++) for (let r = 0; r < 3; r++) { const w = box(10.5, 0.3, 0.3, M.tin, -3, 2.1 + l * 4.5, (r - 1) * 5); g.add(w); }
-    const dip = box(4, 1.8, 11, new THREE.MeshStandardMaterial({ color: 0xd63a3a, roughness: 0.5 }), 9.5, 0, 0);
+    const dip = box(4, 1.8, 11, toonMat({ color: 0xd63a3a, roughness: 0.5 }), 9.5, 0, 0);
     g.add(dip);
     for (let k = 0; k < 8; k++) g.add(box(1.4, 0.5, 0.8, M.white, 9.5, 1.8, -4.4 + k * 1.26));
     return { group: g, w: 26, h: 18, top: 14, cx: 0, extra: { leds } };
@@ -736,14 +694,14 @@ const MODELS = {
     const g = new THREE.Group();
     g.add(box(24, 1, 19, M.substrate, -3, 0, 0));
     g.add(box(21, 0.6, 15.5, M.glass, -3, 1, -0.6));
-    const screen = new THREE.Mesh(new THREE.PlaneGeometry(19.6, 14.2), new THREE.MeshStandardMaterial({ map: epaperTexture(), roughness: 0.9 }));
+    const screen = new THREE.Mesh(new THREE.PlaneGeometry(19.6, 14.2), toonMat({ map: epaperTexture(), roughness: 0.9 }));
     screen.rotation.x = -Math.PI / 2;
     screen.position.set(-3, 1.62, -0.6);
     g.add(screen);
     // KY-023 joystick: base, gimbal and knurled cap
     g.add(box(6, 1.6, 6, M.plastic, 12, 0, 0));
     g.add(cyl(1, 4, M.tin, 12, 1.6, 0, 12));
-    g.add(cyl(2.6, 2.2, new THREE.MeshStandardMaterial({ color: 0x1e1e22, roughness: 0.7 }), 12, 5.2, 0, 18));
+    g.add(cyl(2.6, 2.2, toonMat({ color: 0x1e1e22, roughness: 0.7 }), 12, 5.2, 0, 18));
     return { group: g, w: 30, h: 20, top: 7.4, cx: 1.5 };
   },
   oled(p) {
@@ -854,17 +812,38 @@ const oled = (() => {
 // on expansion boards that hang off it by ribbon cable
 const parts = [];
 const hits = [];
+/* the little chip next to the name: looks at, and talks about, whatever you point at */
+const mascot = initMascot({ root: $("#mascot"), bubble: $("#bubble"), image: PROFILE.mascot });
+const _sp = new THREE.Vector3();
+function screenPos(part) {
+  part.group.getWorldPosition(_sp);
+  _sp.x += part.cx || 0;
+  _sp.y += (part.top || 12) + 3;
+  _sp.project(camera);
+  return [(_sp.x * 0.5 + 0.5) * innerWidth, (-_sp.y * 0.5 + 0.5) * innerHeight];
+}
+function mascotNote(part) {
+  if (part.type === "power") return state.powered ? "Click to switch it off. Everything goes dark." : "Flip it. Everything lights up.";
+  if (part.type === "about") return "That little screen has a few things to say.";
+  if (part.type === "contact") return "Want to talk? Click here.";
+  return `${part.project.title}: ${part.project.tagline}`;
+}
+// anything that can pop when you hover it: a damped spring drives a squash-and-stretch
+const springs = [];
+function poke(p, v) { if (p && "sp" in p) p.sv += v; }
 function addPart(spec, parent = boardRoot) {
   const built = MODELS[spec.kind](spec.project || {}, spec.ref);
   const { group } = built;
   const [bx, by] = spec.at;
   group.position.copy(P(bx, by));
   parent.add(group);
+  outlineGroup(group);
   const cx = built.cx || 0;
   const hit = new THREE.Mesh(new THREE.BoxGeometry(built.w + 2, built.top + 4, built.h + 2), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }));
   hit.position.set(cx, (built.top + 4) / 2, 0);
   group.add(hit);
-  const part = { ...spec, ...built, cx, parent, base: group.position.clone(), lift: 0, liftT: 0, tilt: 0, tiltT: 0, energized: false };
+  const part = { ...spec, ...built, cx, parent, base: group.position.clone(), lift: 0, liftT: 0, tilt: 0, tiltT: 0, energized: false, sp: 0, sv: 0 };
+  springs.push(part);
   hit.userData.part = part;
   hits.push(hit);
   parts.push(part);
@@ -883,13 +862,15 @@ const sw = (() => {
   const g = new THREE.Group();
   g.add(box(9, 3.6, 4.2, M.plastic));
   const lever = box(1.8, 2.4, 1.8, M.white, -2.2, 3.6, 0);
+  lever.userData.noOutline = true;
   g.add(lever);
   g.position.copy(P(-71, -31));
   boardRoot.add(g);
   const hit = new THREE.Mesh(new THREE.BoxGeometry(14, 10, 10), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }));
   hit.position.y = 4;
   g.add(hit);
-  const part = { key: "power", ref: "SW1", label: "Power switch", type: "power", group: g, parent: boardRoot, w: 10, h: 6, top: 6, cx: 0, base: g.position.clone(), lift: 0, liftT: 0, tilt: 0, tiltT: 0, at: [-71, -31] };
+  const part = { key: "power", ref: "SW1", label: "Power switch", type: "power", group: g, parent: boardRoot, w: 10, h: 6, top: 6, cx: 0, base: g.position.clone(), lift: 0, liftT: 0, tilt: 0, tiltT: 0, at: [-71, -31], sp: 0, sv: 0 };
+  springs.push(part);
   hit.userData.part = part;
   hits.push(hit);
   return { g, lever, part };
@@ -909,7 +890,7 @@ for (let k = 0; k < 6; k++) { const c = box(1.6, 0.6, 0.8, M.ceramic); c.positio
 function header(parent, bx, by, vertical = false) {
   const g = new THREE.Group();
   g.add(box(13, 4.2, 6, M.plastic));
-  g.add(box(10.5, 0.4, 3.2, new THREE.MeshStandardMaterial({ color: 0x050505, roughness: 0.9 }), 0, 4.2, 0));
+  g.add(box(10.5, 0.4, 3.2, toonMat({ color: 0x050505, roughness: 0.9 }), 0, 4.2, 0));
   if (vertical) g.rotation.y = Math.PI / 2;
   g.position.copy(P(bx, by));
   parent.add(g);
@@ -1031,7 +1012,7 @@ function cableTexture() {
   t.wrapT = THREE.RepeatWrapping;
   return t;
 }
-const cableMat = new THREE.MeshStandardMaterial({ map: cableTexture(), roughness: 0.6, side: THREE.DoubleSide });
+const cableMat = toonMat({ map: cableTexture(), roughness: 0.6, side: THREE.DoubleSide });
 function cableGeometry(a, b) {
   const up = new THREE.Vector3(0, 1, 0);
   const flat = new THREE.Vector3(b.x - a.x, 0, b.z - a.z);
@@ -1100,7 +1081,7 @@ for (const part of projectParts) {
 /* the board itself, with its artwork painted on a canvas */
 let innerLayer;
 const boardMats = [];
-const boardEdgeMat = new THREE.MeshStandardMaterial({ color: 0xb7a77a, roughness: 0.8 });
+const boardEdgeMat = toonMat({ color: 0xb7a77a, roughness: 0.8 });
 function boardMesh(tex, w, h) {
   const shape = new THREE.Shape();
   const r = 3, hw = w / 2, hh = h / 2;
@@ -1110,8 +1091,8 @@ function boardMesh(tex, w, h) {
   const geo = new THREE.ExtrudeGeometry(shape, { depth: BT, bevelEnabled: false, curveSegments: 6 });
   geo.rotateX(-Math.PI / 2);
   const mat = lite
-    ? new THREE.MeshStandardMaterial({ map: tex, roughness: 0.38, metalness: 0.05 })
-    : new THREE.MeshPhysicalMaterial({ map: tex, roughness: 0.42, metalness: 0.05, clearcoat: 0.7, clearcoatRoughness: 0.25 });
+    ? toonMat({ map: tex, roughness: 0.38, metalness: 0.05 })
+    : toonMat({ map: tex, roughness: 0.42, metalness: 0.05, clearcoat: 0.7, clearcoatRoughness: 0.25 });
   boardMats.push(mat);
   const m = new THREE.Mesh(geo, [mat, boardEdgeMat]);
   m.castShadow = m.receiveShadow = true;
@@ -1297,7 +1278,7 @@ function buildBoard() {
   ix.font = '700 34px "JetBrains Mono", monospace'; ix.fillStyle = "rgba(40,15,4,.7)"; ix.fillText("L2 · GND", 30, 620);
   const itex = new THREE.CanvasTexture(ic);
   itex.colorSpace = THREE.SRGBColorSpace;
-  innerLayer = new THREE.Mesh(new THREE.PlaneGeometry(BW - 4, BH - 4), new THREE.MeshStandardMaterial({ map: itex, metalness: 0.8, roughness: 0.35, transparent: true, opacity: 0 }));
+  innerLayer = new THREE.Mesh(new THREE.PlaneGeometry(BW - 4, BH - 4), toonMat({ map: itex, metalness: 0.8, roughness: 0.35, transparent: true, opacity: 0 }));
   innerLayer.rotation.x = -Math.PI / 2;
   innerLayer.position.y = BT / 2;
   innerLayer.visible = false;
@@ -1358,7 +1339,7 @@ function setNozzle() {
   if (cutter) toolRig.remove(cutter);
   cutter = new THREE.Group();
   const tube = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, 22, 16), steel); tube.position.y = 13.5;
-  const cup = new THREE.Mesh(new THREE.CylinderGeometry(3.6, 3, 2.5, 20), new THREE.MeshStandardMaterial({ color: 0x1a1a1c, roughness: 0.8 })); cup.position.y = 1.25;
+  const cup = new THREE.Mesh(new THREE.CylinderGeometry(3.6, 3, 2.5, 20), toonMat({ color: 0x1a1a1c, roughness: 0.8 })); cup.position.y = 1.25;
   const body = new THREE.Mesh(new THREE.CylinderGeometry(7, 7, 10, 24), paint); body.position.y = 29;
   for (const m of [tube, cup, body]) { m.castShadow = true; cutter.add(m); }
   holder.position.y = 34;
@@ -1468,6 +1449,8 @@ function completeAssembly() {
   store.set("aa-machined", "1");
   setPhase("board");
   flyTo(overviewPose(), 1.4);
+  mascot.react();
+  mascot.say("Tap a tag to open a project!", 6000);
   state.autoPower = setTimeout(() => { if (!state.powered) powerOn(); }, reduced ? 400 : 6000);
   setTimeout(() => { if (!state.powered) $("#power-hint").classList.add("on"); }, reduced ? 200 : 1400);
   setTimeout(showHint, reduced ? 300 : 1600);
@@ -1536,6 +1519,8 @@ function setHover(part, fromLegend = false) {
   document.querySelectorAll(".legend button").forEach((b) => b.classList.toggle("hot", !!part && b.dataset.key === part.key));
   if (part) {
     if (part !== state.selected) part.liftT = 1.5;
+    poke(part, 3.6);
+    { const [mx, my] = screenPos(part); mascot.focus(mascotNote(part), mx, my); }
     tip.innerHTML = describe(part);
     tip.classList.toggle("on", !fromLegend);
     if (part.type === "bench") { outlineMat.opacity = 0; return; }
@@ -1545,11 +1530,14 @@ function setHover(part, fromLegend = false) {
     sizeOutline(part.w + 3, part.h + 3);
     outlineMat.opacity = 1;
   } else {
+    mascot.release();
     tip.classList.remove("on");
     outlineMat.opacity = 0;
   }
 }
 function activate(part) {
+  poke(part, part.type === "power" ? 2.5 : -5);
+  mascot.react();
   if (part.type === "power") { state.powered ? powerOff() : powerOn(); setHover(null); return; }
   if (!state.powered) powerOn();
   location.hash = "/" + (part.project ? "p/" + part.key : part.key);
@@ -1817,6 +1805,7 @@ function setView(v) {
   markShadows();
   document.querySelectorAll(".views button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.view === v)));
   const xray = v === "xray";
+  setOutlinesVisible(tier < 2 && !xray);
   // transparency only while X-ray is on: blended materials cost more to draw
   for (const m of xrayMats) { m.transparent = xray || !!m.userData.alpha; m.opacity = xray ? 0.22 : 1; m.depthWrite = !xray; m.needsUpdate = true; }
   if (innerLayer) {
@@ -1942,8 +1931,19 @@ addEventListener("wheel", touch, { passive: true });
 // measure real frame times and trade resolution for smoothness
 // ignore the first seconds: shader compiles and texture uploads make a few long frames
 const perf = { t0: performance.now(), frames: 0, sum: 0, cool: performance.now() + 2500, slow: 0 };
-function saveGfx() { store.set("aa-gfx", JSON.stringify({ v: 2, dpr, tier })); }
+function saveGfx() { store.set("aa-gfx", JSON.stringify({ v: 3, dpr, tier })); }
+// tier 0: everything. 1: no shadows. 2: no shadows and no outlines.
+function applyTier() {
+  const shadows = tier < 1;
+  if (renderer.shadowMap.enabled !== shadows) {
+    renderer.shadowMap.enabled = shadows;
+    scene.traverse((o) => { if (o.material) [].concat(o.material).forEach((m) => (m.needsUpdate = true)); });
+  }
+  setOutlinesVisible(tier < 2 && state.view !== "xray");
+  markShadows();
+}
 function adaptQuality(now, ms) {
+  if (FIXED) return;
   perf.frames++; perf.sum += ms;
   if (now - perf.t0 < 500) return;
   const avg = perf.sum / perf.frames;
@@ -1951,13 +1951,11 @@ function adaptQuality(now, ms) {
   if (now < perf.cool) return;
   perf.slow = avg > 22 ? perf.slow + 1 : 0;
   if (avg > 22) {
-    // too slow: first lower the resolution, then drop the effects, then the shadows
-    // (effects only after two slow readings in a row)
+    // too slow: first lower the resolution, then drop the shadows, then the outlines
+    // (the other steps only after two slow readings in a row)
     if (dpr > MIN_DPR) { dpr = Math.max(MIN_DPR, dpr - 0.2); renderer.setPixelRatio(dpr); resize(); }
-    else if (perf.slow < 2) return;
-    else if (tier === 0) { tier = 1; composer = null; tiltPasses.length = 0; dpr = Math.min(MAX_DPR, dpr + 0.25); renderer.setPixelRatio(dpr); resize(); }
-    else if (tier === 1) { tier = 2; renderer.shadowMap.enabled = false; scene.traverse((o) => { if (o.material) [].concat(o.material).forEach((m) => (m.needsUpdate = true)); }); }
-    else return;
+    else if (perf.slow < 2 || tier >= 2) return;
+    else { tier++; dpr = Math.min(MAX_DPR, dpr + 0.25); renderer.setPixelRatio(dpr); resize(); applyTier(); }
     perf.cool = now + 900;
     markShadows();
     saveGfx();
@@ -2055,6 +2053,14 @@ function tick(now) {
     part.group.position.y = part.base.y + part.lift;
     part.group.rotation.x = part.tilt;
   }
+  for (const p of springs) {
+    if (p.carried || (p.sp === 0 && p.sv === 0)) continue;
+    p.sv += (-210 * p.sp - 8.5 * p.sv) * dt;
+    p.sp += p.sv * dt;
+    if (Math.abs(p.sp) < 0.0008 && Math.abs(p.sv) < 0.01) { p.sp = 0; p.sv = 0; } else moving = true;
+    p.group.scale.set(1 - p.sp * 0.4, 1 + p.sp, 1 - p.sp * 0.4);
+    p.group.rotation.z = p.sv * 0.018;
+  }
 
   // the power hint follows SW1 on screen
   const hint = $("#power-hint");
@@ -2070,7 +2076,8 @@ function tick(now) {
   // otherwise only while a part or the switch is moving
   if (state.phase === "intro" ? !lite || frameN % 2 === 0 : moving || anims.length > 0) markShadows();
   updateTags();
-  if (composer) composer.render(); else renderer.render(scene, camera);
+  if (window.__gfxFrame) window.__gfxFrame();
+  renderer.render(scene, camera);
 }
 
 /* ================= start ================= */
@@ -2078,6 +2085,14 @@ function tick(now) {
 resetStock();
 placeTool(0, 0, 60);
 showLine(0);
+outlineGroup(holder);
+{
+  const hull = outlineBox(SX[1] - SX[0], 20, STOCK_D, 1.3);
+  hull.position.set(0, STOCK.z[0] / 2, STOCK_ZC);
+  scene.add(hull);
+}
+outlineChildren(boardRoot);
+for (const eb of expBoards) outlineChildren(eb.group);
 buildBoard();
 bench = buildBench({ stock: STOCK, benchY: BENCH_Y, epaperTex: epaperTexture(), lite, glow: addGlow });
 scene.add(bench.group);
@@ -2085,15 +2100,25 @@ const BENCH_NOTES = { "mini-spice": "on the scope", "epaper-display": "on the be
 for (const c of bench.clickables) {
   const project = PROJECTS.find((p) => p.slug === c.key);
   if (!project) { c.hit.visible = false; continue; }
-  const part = { key: c.key, type: "bench", project, note: BENCH_NOTES[c.key] || "on the bench", group: c.group, liftT: 0 };
+  const part = { key: c.key, type: "bench", project, note: BENCH_NOTES[c.key] || "on the bench", group: c.group, liftT: 0, sp: 0, sv: 0 };
+  springs.push(part);
   c.hit.userData.part = part;
   hits.push(c.hit);
 }
 stageForAssembly();
+applyTier();
 state.boardReady = true;
 const boardBuilt = Promise.resolve();
+// ?stats lets me read draw calls and triangles from the console while testing
+if (new URLSearchParams(location.search).has("stats")) {
+  renderer.info.autoReset = false; // sum over all passes of a frame, not just the last
+  let snap = { calls: 0, tris: 0 };
+  window.__gfx = () => ({ ...snap, tier, dpr, });
+  window.__gfxFrame = () => { snap = { calls: renderer.info.render.calls, tris: renderer.info.render.triangles }; renderer.info.reset(); };
+}
 renderer.setAnimationLoop(tick);
 
+if (state.phase === "intro") setTimeout(() => { if (state.phase === "intro") mascot.say("Hi! I'm being machined a home. Tap Skip if you're in a hurry.", 7000); }, 1400);
 const startHash = location.hash;
 if (/^#\/(?:p\/)?[\w-]+$/.test(startHash)) route(startHash);
 else if (reduced || store.get("aa-machined")) setTimeout(skip, 50);

@@ -59,14 +59,28 @@ python3 -m http.server 8000   # then open http://localhost:8000
 - `js/board.js`: the scene, machining, pick-and-place, panels, About dive
 - `js/bench.js`: the workbench and everything on it
 - `js/fixture.js`: plate layout and the G-code, from the project list
-- `js/post/`: bloom (glow) post-processing from Three.js
+- `js/toon.js`: the cartoon look: cel-shaded materials and merged black outlines
+- `js/mascot.js`: the little chip next to the name (eyes, bounce, speech bubble)
 
-`?speed=10` on the URL runs the intro 10 times faster, for testing.
+URL flags for testing: `?speed=10` runs the intro 10 times faster, `?fixed` pins the
+graphics at top quality (no auto-adjusting), `?stats` exposes draw calls and
+triangle counts as `window.__gfx()`.
+
+## Look and feel
+
+Cartoon style: flat toon shading, black outlines, hard shadows, no bloom or blur
+passes. Hovering a part or bench object makes it squash and pop; buttons, tags and
+the mascot react too. The mascot's speech bubble quotes the tagline of whatever you
+point at, so it stays true to `projects.js`. To use your own drawing instead of the
+chip, set `mascot: "img/me.png"` in `PROFILE`.
+
+Graphics adjust to the device: resolution first, then shadows, then outlines are
+dropped if frames are slow, and the level that worked is remembered.
 
 ## Notes
 
 - Three.js r170 is vendored in `js/` (MIT, see `js/THREE-LICENSE`), so the
   Content-Security-Policy can stay `script-src 'self'`.
-- Phones get a lighter version (coarser height map, smaller shadow map).
+- Phones get a lighter version (coarser height map, smaller shadow map, lower resolution).
   With `prefers-reduced-motion`, or after the first visit, the intro is
   skipped; "Machine it again" replays it.
