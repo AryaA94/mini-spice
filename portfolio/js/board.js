@@ -53,8 +53,10 @@ try {
 }
 // resolution adapts to the device: start a bit low on phones, then step up or
 // down from measured frame times (see adaptQuality in the main loop)
-const MAX_DPR = Math.min(devicePixelRatio || 1, lite ? 1.5 : 2);
-const MIN_DPR = lite ? 0.7 : 0.85;
+// a pixel budget keeps very large windows from rendering millions of pixels per frame
+const PIXEL_BUDGET = lite ? 1.1e6 : 1.5e6;
+const MAX_DPR = Math.max(0.6, Math.min(devicePixelRatio || 1, lite ? 1.5 : 2, Math.sqrt(PIXEL_BUDGET / (innerWidth * innerHeight))));
+const MIN_DPR = Math.min(lite ? 0.7 : 0.85, MAX_DPR);
 // quality tier: 0 = everything, 1 = no shadows, 2 = also no outlines.
 // What worked last visit is remembered so the next one starts smooth.
 const saved = FIXED ? null : (() => { try { return JSON.parse(store.get("aa-gfx") || "null"); } catch { return null; } })();
@@ -1093,7 +1095,7 @@ for (const part of projectParts) {
 }
 
 /* the board itself, with its artwork painted on a canvas */
-let innerLayer;
+let innerLayer, mainBoardMesh, xrayHide = null;
 const boardMats = [];
 const boardEdgeMat = toonMat({ color: 0xb7a77a, roughness: 0.8 });
 function boardMesh(tex, w, h) {
@@ -1278,7 +1280,8 @@ function buildBoard() {
   tex.repeat.set(1 / BW, 1 / BH);
   tex.offset.set(0.5, 0.5);
 
-  boardRoot.add(boardMesh(tex, BW, BH));
+  mainBoardMesh = boardMesh(tex, BW, BH);
+  boardRoot.add(mainBoardMesh);
 
   // inner ground plane, only shown in X-ray
   const ic = document.createElement("canvas");
@@ -1827,12 +1830,18 @@ function setView(v) {
   scene.background.set(xray ? 0x0f2a44 : BG);
   if (bench) bench.group.visible = !xray;
   for (const m of plateMeshes) m.visible = !xray;
-  // transparency only while X-ray is on: blended materials cost more to draw
-  for (const m of xrayMats) { m.transparent = xray || !!m.userData.alpha; m.opacity = xray ? 0.14 : 1; m.depthWrite = !xray; m.needsUpdate = true; }
+  // X-ray stays fully opaque (see-through parts are what made it slow): part bodies hide,
+  // leaving their cyan outline shells as silhouettes, and the main board's top is peeled
+  // off to show the copper layer under it
+  if (!xrayHide) {
+    xrayHide = [];
+    for (const root of [boardRoot, ...expBoards.map((e) => e.group)]) root.traverse((o) => {
+      if (o.isMesh && !o.userData.isOutline && o !== innerLayer && !Array.isArray(o.material) && o.material.isMeshToonMaterial && o.material.colorWrite) xrayHide.push(o);
+    });
+  }
+  for (const m of xrayHide) m.visible = !xray;
+  if (mainBoardMesh) mainBoardMesh.visible = !xray;
   if (innerLayer) {
-    for (const m of boardMats) { m.transparent = xray; m.opacity = xray ? 0.55 : 1; m.depthWrite = !xray; m.needsUpdate = true; }
-    boardEdgeMat.transparent = xray; boardEdgeMat.needsUpdate = true;
-    boardEdgeMat.opacity = xray ? 0.5 : 1;
     innerLayer.visible = xray;
     innerLayer.material.opacity = xray ? 1 : 0;
   }
@@ -1993,8 +2002,8 @@ function tick(now) {
   // About covers the whole screen: nothing to draw behind it
   if (aboutOpen && oledEl.classList.contains("on") && !camTween) { last = now; return; }
   const busy = state.phase !== "board" || camTween || asm.active || anims.length > 0 || now - lastActive < 700 || !!state.hovered;
-  // on phones, idle frames run at 30 fps (the trace pulses still move), the schematic at 10
-  const minGap = state.view === "schematic" ? 95 : lite && !busy ? 31 : 0;
+  // when nothing is moving, idle frames run at 30 fps (the trace pulses still move), the schematic at 10
+  const minGap = state.view === "schematic" ? 95 : !busy ? 31 : 0;
   if (now - lastRender < minGap) return;
   const frameMs = now - lastRender;
   lastRender = now;
