@@ -66,14 +66,14 @@ let dpr = saved && saved.v === 3 ? clamp(saved.dpr, MIN_DPR, MAX_DPR) : Math.min
 renderer.setPixelRatio(dpr);
 // flat colours: no tone mapping, no environment map, no post-processing passes
 renderer.shadowMap.enabled = tier < 1;
-renderer.shadowMap.type = THREE.BasicShadowMap; // hard edges: the cheapest filter, and it suits the cartoon look
+renderer.shadowMap.type = THREE.PCFShadowMap; // soft edges; shadows only redraw on demand
 // shadows only move when something casting them moves, so they are redrawn on
 // demand (markShadows) instead of every frame
 renderer.shadowMap.autoUpdate = false;
 renderer.shadowMap.needsUpdate = true;
 const markShadows = () => { renderer.shadowMap.needsUpdate = true; };
 
-const BG = 0xf3ead7; // paper cream
+const BG = 0xf5f3ef; // warm off-white
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(BG);
 const BENCH_Y = -62; // bench top, under the vise
@@ -1825,7 +1825,7 @@ function setView(v) {
   const xray = v === "xray";
   // X-ray is a blueprint: dark blue background, the bench hidden, parts as ghosts with
   // cyan outlines, and the board's inner copper layer showing through
-  setOutlinesVisible(tier < 2);
+  setOutlinesVisible(xray);
   setOutlineColor(xray ? 0x58d0ff : INK);
   scene.background.set(xray ? 0x0f2a44 : BG);
   if (bench) bench.group.visible = !xray;
@@ -1836,7 +1836,7 @@ function setView(v) {
   if (!xrayHide) {
     xrayHide = [];
     for (const root of [boardRoot, ...expBoards.map((e) => e.group)]) root.traverse((o) => {
-      if (o.isMesh && !o.userData.isOutline && o !== innerLayer && !Array.isArray(o.material) && o.material.isMeshToonMaterial && o.material.colorWrite) xrayHide.push(o);
+      if (o.isMesh && !o.userData.isOutline && o !== innerLayer && !Array.isArray(o.material) && o.material.isMeshLambertMaterial && o.material.colorWrite) xrayHide.push(o);
     });
   }
   for (const m of xrayHide) m.visible = !xray;
@@ -1969,7 +1969,7 @@ function applyTier() {
     renderer.shadowMap.enabled = shadows;
     scene.traverse((o) => { if (o.material) [].concat(o.material).forEach((m) => (m.needsUpdate = true)); });
   }
-  setOutlinesVisible(tier < 2);
+  setOutlinesVisible(state.view === "xray");
   markShadows();
 }
 function adaptQuality(now, ms) {

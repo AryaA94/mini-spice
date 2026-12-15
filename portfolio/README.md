@@ -59,7 +59,7 @@ python3 -m http.server 8000   # then open http://localhost:8000
 - `js/board.js`: the scene, machining, pick-and-place, panels, About dive
 - `js/bench.js`: the workbench and everything on it
 - `js/fixture.js`: plate layout and the G-code, from the project list
-- `js/toon.js`: the cartoon look: cel-shaded materials and merged black outlines
+- `js/toon.js`: the clean look: cel-shaded materials and merged black outlines
 - `js/mascot.js`: the little chip next to the name (eyes, bounce, speech bubble)
 
 URL flags for testing: `?speed=10` runs the intro 10 times faster, `?fixed` pins the
@@ -68,7 +68,7 @@ triangle counts as `window.__gfx()`.
 
 ## Look and feel
 
-Cartoon style: flat toon shading, black outlines, hard shadows, no bloom or blur
+clean style: flat toon shading, black outlines, hard shadows, no bloom or blur
 passes. Hovering a part or bench object makes it squash and pop; buttons, tags and
 the mascot react too. The mascot's speech bubble quotes the tagline of whatever you
 point at, so it stays true to `projects.js`. To use your own drawing instead of the

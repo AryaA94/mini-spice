@@ -1,4 +1,5 @@
-// Cartoon look: flat "cel" shading and black outlines, and little else.
+// Materials for the clean look: matte, softly shaded, no outlines. (The outline code below is
+// kept only for the X-ray view, which draws part silhouettes in a thin cyan line.)
 //
 // Cheap on purpose. Toon materials skip the physically-based lighting and the
 // environment map the old look needed, and each object's outline is one extra
@@ -8,34 +9,20 @@
 import * as THREE from "./three.module.min.js";
 import { mergeVertices, mergeGeometries } from "./BufferGeometryUtils.js";
 
-export const INK = 0x1c1626; // outline colour: a very dark purple, softer than pure black
-
-// three light steps: shadow, mid, lit
-const steps = new Uint8Array([105, 175, 255]);
-export const gradient = new THREE.DataTexture(steps, steps.length, 1, THREE.RedFormat);
-gradient.minFilter = gradient.magFilter = THREE.NearestFilter;
-gradient.generateMipmaps = false;
-gradient.needsUpdate = true;
+export const INK = 0x1c1626; // default outline colour (outlines only show in X-ray now)
 
 /**
- * Drop-in for MeshStandardMaterial / MeshPhysicalMaterial: takes the same
- * properties and ignores the ones toon shading has no use for (roughness,
- * metalness, clearcoat). Metals read as lighter colours, dark colours are lifted
- * a little so their outlines still show, and colours are nudged more saturated.
+ * Drop-in for MeshStandardMaterial / MeshPhysicalMaterial: takes the same properties and
+ * ignores the ones a matte, per-vertex-lit material has no use for (roughness, metalness,
+ * clearcoat). Lambert is cheap and gives soft, even shading.
  */
 export function toonMat(p = {}) {
-  const { roughness, metalness, clearcoat, clearcoatRoughness, envMapIntensity, ...rest } = p;
-  const m = new THREE.MeshToonMaterial({ ...rest, gradientMap: gradient });
-  if (m.color && !p.map) {
-    const hsl = {};
-    m.color.getHSL(hsl);
-    let { h, s, l } = hsl;
-    if (!(p.emissive && p.emissiveIntensity > 0)) {
-      if (metalness > 0.5) { l = l + (1 - l) * 0.18; s *= 0.6; }
-      if (l < 0.2 && !p.keepDark) l = 0.2 + l * 0.35;
-      s = Math.min(1, s * 1.12 + (s > 0.05 ? 0.04 : 0));
-    }
-    m.color.setHSL(h, s, l);
+  const { roughness, metalness, clearcoat, clearcoatRoughness, envMapIntensity, keepDark, ...rest } = p;
+  const m = new THREE.MeshLambertMaterial(rest);
+  if (m.color && !p.map && metalness > 0.5 && !(p.emissive && p.emissiveIntensity > 0)) {
+    // bare metal reads as a lighter, slightly cooler grey when there is no reflection to show it
+    const hsl = {}; m.color.getHSL(hsl);
+    m.color.setHSL(hsl.h, hsl.s * 0.6, hsl.l + (1 - hsl.l) * 0.12);
   }
   return m;
 }
@@ -50,12 +37,12 @@ hullMat.onBeforeCompile = (sh) => {
 };
 const OUTLINE_TYPES = new Set(["BoxGeometry", "RoundedBoxGeometry", "CylinderGeometry", "SphereGeometry", "ConeGeometry", "TorusGeometry"]);
 const registry = [];
-let visible = true;
+let visible = false;
 
 function qualifies(m) {
   if (!m.isMesh || m.isInstancedMesh || m.userData.noOutline || m.userData.isOutline) return false;
   const mat = m.material;
-  if (!mat || Array.isArray(mat) || !mat.isMeshToonMaterial || mat.transparent || !mat.colorWrite) return false;
+  if (!mat || Array.isArray(mat) || !mat.isMeshLambertMaterial || mat.transparent || !mat.colorWrite) return false;
   return OUTLINE_TYPES.has(m.geometry.type);
 }
 function relativeMatrix(m, root) {
