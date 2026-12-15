@@ -69,7 +69,7 @@ function relativeMatrix(m, root) {
  * (skipping sub-groups that already have their own outline). Returns the outline.
  * `scale` makes lines thicker or thinner overall.
  */
-export function outlineGroup(root, scale = 1) {
+export function outlineGroup(root, scale = 0.7) {
   const parts = [];
   const walk = (o) => {
     for (const c of o.children) {
@@ -111,10 +111,13 @@ export function outlineGroup(root, scale = 1) {
 
 /** Outline each child group of `root` on its own (so it can move alone), then
  *  whatever meshes sit directly under `root` together. */
-export function outlineChildren(root, scale = 1) {
+export function outlineChildren(root, scale = 0.7) {
   for (const c of root.children) if (c.isGroup && !c.userData.outlined && !c.userData.isOutline) outlineGroup(c, scale);
   return outlineGroup(root, scale);
 }
+
+/** tint every outline (used by the X-ray view) */
+export function setOutlineColor(hex) { hullMat.color.set(hex); }
 
 export function setOutlinesVisible(v) {
   visible = v;
@@ -122,7 +125,7 @@ export function setOutlinesVisible(v) {
 }
 
 /** An outline for one plain box (the machined plate, whose own mesh is a height map). */
-export function outlineBox(w, h, d, thickness = 1.2) {
+export function outlineBox(w, h, d, thickness = 0.9) {
   const g = new THREE.BoxGeometry(w, h, d);
   g.deleteAttribute("normal"); g.deleteAttribute("uv");
   const merged = mergeVertices(g, 1e-3);

@@ -4,7 +4,7 @@
 
 import * as THREE from "./three.module.min.js";
 import { OrbitControls } from "./OrbitControls.js";
-import { toonMat, outlineGroup, outlineChildren, outlineBox, setOutlinesVisible } from "./toon.js";
+import { toonMat, outlineGroup, outlineChildren, outlineBox, setOutlinesVisible, setOutlineColor, INK } from "./toon.js";
 import { buildBench } from "./bench.js";
 import { initMascot } from "./mascot.js";
 import { GCODE as CHECKED_GCODE, CHECK } from "./intro-gcode.js";
@@ -134,10 +134,19 @@ function flyTo(pose, dur = 1.2) {
 
 /* view offset: keep the subject centred in the space the panel leaves */
 let viewOffset = { x: 0, y: 0, tx: 0, ty: 0 };
+// the name banner covers the top of the screen, so the scene is shifted down by half its height
+let baseY = 0;
+function syncBanner() {
+  const top = document.querySelector(".top");
+  baseY = top ? -top.offsetHeight / 2 : 0;
+  const open = !document.getElementById("panel").hidden || document.getElementById("oled").classList.contains("on");
+  if (!open) viewOffset.ty = baseY;
+}
 function resize() {
   const w = innerWidth, h = innerHeight;
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
+  syncBanner();
   applyViewOffset();
 }
 function applyViewOffset() {
@@ -189,7 +198,9 @@ hmGeo.setAttribute("color", colAttr);
 hmGeo.setIndex(new THREE.BufferAttribute(hmIdx, 1));
 hmGeo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 200);
 const aluMat = toonMat({ vertexColors: true, metalness: 1, roughness: 0.42 });
+const plateMeshes = []; // everything that makes up the machined plate (hidden in X-ray)
 const stockTop = new THREE.Mesh(hmGeo, aluMat);
+plateMeshes.push(stockTop);
 stockTop.receiveShadow = true;
 scene.add(stockTop);
 
@@ -214,6 +225,7 @@ function makeStrip(cells, normal) {
   const m = new THREE.Mesh(g, sideMat);
   m.castShadow = m.receiveShadow = true;
   scene.add(m);
+  plateMeshes.push(m);
   strips.push({ cells, attr: g.attributes.position });
 }
 makeStrip([...Array(NX)].map((_, i) => i), [0, 0, -1]);
@@ -227,6 +239,7 @@ makeStrip([...Array(NZ)].map((_, j) => j * NX + NX - 1), [1, 0, 0]);
   b.position.y = STOCK.z[0];
   b.castShadow = true;
   scene.add(b);
+  plateMeshes.push(b);
 }
 
 let dI0, dI1, dJ0, dJ1;
@@ -279,7 +292,8 @@ function stampSeg(ax, ay, az, bx, by, bz, tool, along) {
       // (constant along-path position minus the half-chord); engravings are dark
       const arc = along + t * L - Math.sqrt(Math.max(0, r * r - d2));
       const s = tool.v ? 0.05 + 0.2 * Math.min(1, (h - z) / 0.45) : face ? 0.64 + 0.035 * Math.cos(arc * 1.3) : 0.57 + 0.035 * Math.cos(arc * 2.2);
-      hmCol[k * 3] = s * 0.985; hmCol[k * 3 + 1] = s; hmCol[k * 3 + 2] = s * 1.02;
+      const dk = tool.v ? 1 : 1 - 0.34 * Math.min(1, -h / POCKET_DEPTH); // deeper = darker, so a pocket reads as a hollow
+      hmCol[k * 3] = s * dk * 0.985; hmCol[k * 3 + 1] = s * dk; hmCol[k * 3 + 2] = s * dk * 1.02;
       touched = true;
     }
   }
@@ -816,7 +830,7 @@ const hits = [];
 const mascot = initMascot({ root: $("#mascot"), bubble: $("#bubble"), image: PROFILE.mascot });
 const _sp = new THREE.Vector3();
 function screenPos(part) {
-  part.group.getWorldPosition(_sp);
+  if (part.base) { _sp.copy(part.base); part.parent.localToWorld(_sp); } else part.group.getWorldPosition(_sp);
   _sp.x += part.cx || 0;
   _sp.y += (part.top || 12) + 3;
   _sp.project(camera);
@@ -1615,7 +1629,7 @@ function openPanel(key) {
     flyTo({ pos: wp.clone().addScaledVector(OVERVIEW_DIR, d), target: wp }, 1.1);
   }
   viewOffset.tx = small ? 0 : panel.offsetWidth / 2;
-  viewOffset.ty = small ? Math.min(innerHeight * 0.72, 640) / 2 : 0;
+  viewOffset.ty = (small ? Math.min(innerHeight * 0.72, 640) / 2 : 0) + baseY;
   setHover(null);
 }
 function closePanel(fromRoute, noFly = false) {
@@ -1623,7 +1637,7 @@ function closePanel(fromRoute, noFly = false) {
   setTimeout(() => { if (!panel.classList.contains("open")) panel.hidden = true; }, 600);
   if (state.selected) { state.selected.liftT = 0; state.selected.tiltT = 0; }
   state.selected = null;
-  viewOffset.tx = viewOffset.ty = 0;
+  viewOffset.tx = 0; viewOffset.ty = baseY;
   if (state.phase === "board" && state.view !== "schematic" && !noFly) flyTo(overviewPose(), 1.1);
   if (!fromRoute && location.hash) history.replaceState(null, "", location.pathname + location.search);
 }
@@ -1657,7 +1671,7 @@ function enterAbout() {
   // fly straight down into the screen until its pixels fill the view
   const wp = aboutPart.group.localToWorld(new THREE.Vector3(0, 2.25, 1.5));
   const d = 26, phi = 0.16;
-  viewOffset.tx = viewOffset.ty = 0;
+  viewOffset.tx = 0; viewOffset.ty = 0;
   flyTo({ pos: wp.clone().add(new THREE.Vector3(0, d * Math.cos(phi), d * Math.sin(phi))), target: wp }, reduced ? 0.01 : 1.15);
   clearTimeout(aboutTimer);
   aboutTimer = setTimeout(() => {
@@ -1679,6 +1693,7 @@ function exitAbout(fromRoute, noFly = false) {
   aboutOpen = false;
   clearTimeout(aboutTimer); clearInterval(typeTimer);
   oledEl.classList.remove("on");
+  viewOffset.ty = baseY;
   setTimeout(() => { if (!aboutOpen) oledEl.hidden = true; }, 400);
   if (!noFly) flyTo(overviewPose(), 1.2);
   if (!fromRoute && location.hash) history.replaceState(null, "", location.pathname + location.search);
@@ -1724,20 +1739,15 @@ addEventListener("hashchange", () => route());
 /* ================= legend, links, views ================= */
 
 {
-  const tag = PROFILE.intro || "";
-  $("#tagline").textContent = tag;
+  $("#tagline").textContent = PROFILE.role || "";
   const links = (PROFILE.links || []).map((l) => `<a href="${esc(safeUrl(l.href))}" ${/^mailto:/.test(l.href) ? "" : 'target="_blank" rel="noopener noreferrer"'}>${esc(l.label)}</a>`);
   if (PROFILE.email) links.unshift(`<a href="#/contact">Email</a>`);
   links.push(`<a class="primary" href="work.html">See all projects</a>`);
   $("#links").innerHTML = links.join("");
   $("#name").textContent = PROFILE.name || "Arya Ananda";
 
-  const btn = (part) => `<button data-key="${esc(part.key)}"><span>${esc(part.ref)}</span>${esc(part.label)}</button>`;
-  const sw = projectParts.filter((p) => p.type === "software"), hw = projectParts.filter((p) => p.type === "hardware");
-  $("#legend").innerHTML =
-    (sw.length ? `<span class="grp">Software</span>${sw.map(btn).join("")}` : "") +
-    (hw.length ? `<span class="grp">Hardware</span>${hw.map(btn).join("")}` : "") +
-    `<span class="grp">Me</span>${btn(aboutPart)}${btn(contactPart)}`;
+  const btn = (part) => `<button data-key="${esc(part.key)}" data-type="${esc(part.type)}"><span>${esc(part.ref)}</span>${esc(part.label)}</button>`;
+  $("#legend").innerHTML = [...projectParts, aboutPart, contactPart].map(btn).join("");
   $("#legend").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) activate(keyToPart(b.dataset.key)); });
   $("#legend").addEventListener("mouseover", (e) => { const b = e.target.closest("button"); if (b && state.view !== "schematic") setHover(keyToPart(b.dataset.key), true); });
   $("#legend").addEventListener("mouseout", () => setHover(null));
@@ -1755,8 +1765,12 @@ const tagItems = [...projectParts, aboutPart, contactPart].map((part) => {
   b.addEventListener("click", () => activate(part));
   b.addEventListener("mouseenter", () => setHover(part, true));
   b.addEventListener("mouseleave", () => setHover(null));
-  tagsEl.appendChild(b);
-  return { part, el: b };
+  // the wrapper only positions (a zero-size anchor at the part); the pill inside does the hover pop
+  const anchor = document.createElement("div");
+  anchor.className = "tagpos";
+  anchor.appendChild(b);
+  tagsEl.appendChild(anchor);
+  return { part, el: anchor, btn: b };
 });
 const tagPos = new THREE.Vector3();
 function updateTags() {
@@ -1764,13 +1778,14 @@ function updateTags() {
   tagsEl.classList.toggle("on", show);
   if (!show) return;
   for (const t of tagItems) {
-    t.part.group.getWorldPosition(tagPos);
+    // the resting position, so a hovered part popping up can't carry its tag out from under the cursor
+    tagPos.copy(t.part.base); t.part.parent.localToWorld(tagPos);
     tagPos.x += t.part.cx || 0;
     tagPos.y += (t.part.top || 3) + 3;
     tagPos.project(camera);
     t.sx = (tagPos.x * 0.5 + 0.5) * innerWidth;
     t.sy = (-tagPos.y * 0.5 + 0.5) * innerHeight;
-    if (!t.w) { t.w = t.el.offsetWidth; t.h = t.el.offsetHeight; }
+    if (!t.w) { t.w = t.btn.offsetWidth; t.h = t.btn.offsetHeight; }
   }
   // keep tags from overlapping: lower ones stay put, ones that collide move up,
   // with a thin line back down to their part
@@ -1784,9 +1799,9 @@ function updateTags() {
     }
     placed.push({ x0: t.sx - t.w / 2, x1: t.sx + t.w / 2, y0: y - t.h - 8, y1: y });
     const lift = t.sy - y;
-    t.el.classList.toggle("lifted", lift > 1);
-    if (lift > 1) t.el.style.setProperty("--lead", `${lift.toFixed(0)}px`);
-    t.el.style.transform = `translate(${t.sx.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;
+    t.btn.classList.toggle("lifted", lift > 1);
+    if (lift > 1) t.btn.style.setProperty("--lead", `${lift.toFixed(0)}px`);
+    t.el.style.transform = `translate(${t.sx.toFixed(1)}px, ${y.toFixed(1)}px)`;
   }
 }
 // a one-time hint when the board first appears
@@ -1805,15 +1820,21 @@ function setView(v) {
   markShadows();
   document.querySelectorAll(".views button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.view === v)));
   const xray = v === "xray";
-  setOutlinesVisible(tier < 2 && !xray);
+  // X-ray is a blueprint: dark blue background, the bench hidden, parts as ghosts with
+  // cyan outlines, and the board's inner copper layer showing through
+  setOutlinesVisible(tier < 2);
+  setOutlineColor(xray ? 0x58d0ff : INK);
+  scene.background.set(xray ? 0x0f2a44 : BG);
+  if (bench) bench.group.visible = !xray;
+  for (const m of plateMeshes) m.visible = !xray;
   // transparency only while X-ray is on: blended materials cost more to draw
-  for (const m of xrayMats) { m.transparent = xray || !!m.userData.alpha; m.opacity = xray ? 0.22 : 1; m.depthWrite = !xray; m.needsUpdate = true; }
+  for (const m of xrayMats) { m.transparent = xray || !!m.userData.alpha; m.opacity = xray ? 0.14 : 1; m.depthWrite = !xray; m.needsUpdate = true; }
   if (innerLayer) {
-    for (const m of boardMats) { m.transparent = xray; m.opacity = xray ? 0.28 : 1; m.depthWrite = !xray; m.needsUpdate = true; }
+    for (const m of boardMats) { m.transparent = xray; m.opacity = xray ? 0.55 : 1; m.depthWrite = !xray; m.needsUpdate = true; }
     boardEdgeMat.transparent = xray; boardEdgeMat.needsUpdate = true;
-    boardEdgeMat.opacity = xray ? 0.3 : 1;
+    boardEdgeMat.opacity = xray ? 0.5 : 1;
     innerLayer.visible = xray;
-    innerLayer.material.opacity = xray ? 0.7 : 0;
+    innerLayer.material.opacity = xray ? 1 : 0;
   }
   const sch = $("#schematic");
   if (v === "schematic") {
@@ -1939,7 +1960,7 @@ function applyTier() {
     renderer.shadowMap.enabled = shadows;
     scene.traverse((o) => { if (o.material) [].concat(o.material).forEach((m) => (m.needsUpdate = true)); });
   }
-  setOutlinesVisible(tier < 2 && state.view !== "xray");
+  setOutlinesVisible(tier < 2);
   markShadows();
 }
 function adaptQuality(now, ms) {
@@ -2087,9 +2108,10 @@ placeTool(0, 0, 60);
 showLine(0);
 outlineGroup(holder);
 {
-  const hull = outlineBox(SX[1] - SX[0], 20, STOCK_D, 1.3);
+  const hull = outlineBox(SX[1] - SX[0], 20, STOCK_D, 0.95);
   hull.position.set(0, STOCK.z[0] / 2, STOCK_ZC);
   scene.add(hull);
+  plateMeshes.push(hull);
 }
 outlineChildren(boardRoot);
 for (const eb of expBoards) outlineChildren(eb.group);
@@ -2107,6 +2129,8 @@ for (const c of bench.clickables) {
 }
 stageForAssembly();
 applyTier();
+syncBanner(); viewOffset.y = viewOffset.ty; // start already shifted, no slide-in
+document.fonts && document.fonts.ready.then(() => { syncBanner(); viewOffset.y = viewOffset.ty; });
 state.boardReady = true;
 const boardBuilt = Promise.resolve();
 // ?stats lets me read draw calls and triangles from the console while testing
