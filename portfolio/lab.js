@@ -19,7 +19,7 @@
   };
 
   /* ---------- tabs ---------- */
-  const tabs = $$('[role="tab"]'), panes = { path: $("#pane-path"), rc: $("#pane-rc"), cube: $("#pane-cube") };
+  const tabs = $$('[role="tab"]'), panes = { spice: $("#pane-spice"), path: $("#pane-path"), rc: $("#pane-rc"), cube: $("#pane-cube") };
   const inits = {};
   function openTab(name, focus) {
     tabs.forEach((t) => { const on = t.id === "tab-" + name; t.setAttribute("aria-selected", String(on)); t.tabIndex = on ? 0 : -1; if (on && focus) t.focus(); });
@@ -42,6 +42,100 @@
   window.addEventListener("resize", again);
   window.addEventListener("aa-theme", again);
   matchMedia("(prefers-color-scheme: light)").addEventListener("change", again);
+
+  /* =================== 0. circuit solver (a tiny take on mini-spice) =================== */
+  const NETS = {
+    "RC low-pass, 5 V step": "* A 5 V step into R and C\nV1 in 0 5\nR1 in out 1k\nC1 out 0 1u\n.tran 20u 5m",
+    "RLC ringing": "* Underdamped series RLC\nV1 in 0 5\nR1 in a 10\nL1 a out 1m\nC1 out 0 1u\n.tran 2u 1m",
+    "Low-pass on a 1 kHz sine": "* fc is about 1.6 kHz\nV1 in 0 SIN(0 5 1k)\nR1 in out 1k\nC1 out 0 100n\n.tran 10u 5m",
+    "Voltage divider": "* out = 5 V x 2k / (1k + 2k)\nV1 in 0 5\nR1 in out 1k\nR2 out 0 2k\n.tran 10u 1m",
+  };
+  const num = (t) => { const m = String(t).trim().toLowerCase().match(/^(-?\d*\.?\d+(?:e[-+]?\d+)?)(meg|g|k|m|u|n|p|f)?[a-z]*$/); if (!m) throw new Error("Can't read the value '" + t + "'."); return +m[1] * ({ g: 1e9, meg: 1e6, k: 1e3, m: 1e-3, u: 1e-6, n: 1e-9, p: 1e-12, f: 1e-15 }[m[2]] || 1); };
+  function simulate(text) {
+    const els = [], nodes = new Map([["0", 0], ["gnd", 0]]); let step = 0, stop = 0;
+    const node = (n) => { n = n.toLowerCase(); if (!nodes.has(n)) nodes.set(n, nodes.size - 1); return nodes.get(n); };
+    for (const raw of text.split(/\r?\n/)) {
+      const line = raw.replace(/;.*$/, "").trim(); if (!line || line[0] === "*") continue;
+      if (line[0] === ".") { const t = line.split(/\s+/); if (t[0].toLowerCase() === ".tran") { step = num(t[1]); stop = num(t[2]); } else if (t[0].toLowerCase() !== ".end") throw new Error("Only .tran is supported here (" + t[0] + ").");  continue; }
+      const t = line.split(/\s+/), kind = t[0][0].toUpperCase();
+      if (!"RCLVI".includes(kind)) throw new Error("Unknown element '" + t[0] + "'. Use R, C, L, V or I.");
+      if (t.length < 4) throw new Error("'" + t[0] + "' needs two nodes and a value.");
+      const e = { name: t[0], kind, a: node(t[1]), b: node(t[2]) }, rest = t.slice(3).join(" ");
+      const sin = rest.match(/^sin\(\s*([^)]*)\)/i);
+      if (sin && (kind === "V" || kind === "I")) { const p = sin[1].split(/[\s,]+/).map(num); if (p.length < 3) throw new Error("SIN needs offset, amplitude and frequency."); e.fn = (tt) => p[0] + p[1] * Math.sin(2 * Math.PI * p[2] * tt); }
+      else { e.v = num(t[3]); e.fn = () => e.v; }
+      if ((kind === "R" || kind === "C" || kind === "L") && !(e.v > 0)) throw new Error(t[0] + " must be positive.");
+      els.push(e);
+    }
+    if (!els.length) throw new Error("Add some elements to the netlist.");
+    if (!(step > 0) || !(stop > 0)) throw new Error("Add a line like  .tran 10u 5m  (step, stop time).");
+    if (stop / step > 4000) step = stop / 4000;
+    const nn = nodes.size - 2 + (nodes.has("gnd") ? 0 : 0); // node count excluding ground
+    const names = [...nodes.entries()].filter(([n, i]) => i > 0 && n !== "gnd").sort((x, y) => x[1] - y[1]).map(([n]) => n);
+    const N = names.length; let br = 0; for (const e of els) if (e.kind === "V" || e.kind === "L") e.k = N + br++;
+    const M = N + br, steps = Math.round(stop / step), hh = step;
+    let x = new Array(M).fill(0); const T = [0], V = names.map(() => [0]);
+    for (let n = 1; n <= steps; n++) {
+      const t = n * hh, A = Array.from({ length: M }, () => new Array(M + 1).fill(0));
+      const add = (r, c, v) => { if (r >= 0 && c >= 0) A[r][c] += v; }, rhs = (r, v) => { if (r >= 0) A[r][M] += v; };
+      for (const e of els) {
+        const a = e.a - 1, b = e.b - 1, va = a >= 0 ? x[a] : 0, vb = b >= 0 ? x[b] : 0;
+        if (e.kind === "R") { const g = 1 / e.v; add(a, a, g); add(b, b, g); add(a, b, -g); add(b, a, -g); }
+        else if (e.kind === "C") { const g = e.v / hh, ie = g * (va - vb); add(a, a, g); add(b, b, g); add(a, b, -g); add(b, a, -g); rhs(a, ie); rhs(b, -ie); }
+        else if (e.kind === "I") { const i = e.fn(t); rhs(a, -i); rhs(b, i); }
+        else if (e.kind === "V") { add(a, e.k, 1); add(b, e.k, -1); add(e.k, a, 1); add(e.k, b, -1); A[e.k][M] += e.fn(t); }
+        else { add(a, e.k, 1); add(b, e.k, -1); add(e.k, a, 1); add(e.k, b, -1); add(e.k, e.k, -e.v / hh); A[e.k][M] += -(e.v / hh) * x[e.k]; }
+      }
+      for (let c = 0; c < M; c++) { // Gaussian elimination, partial pivoting
+        let p = c; for (let r = c + 1; r < M; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r;
+        if (Math.abs(A[p][c]) < 1e-18) throw new Error("The circuit can't be solved. Check that every node has a path to ground (0).");
+        [A[c], A[p]] = [A[p], A[c]];
+        for (let r = c + 1; r < M; r++) { const f = A[r][c] / A[c][c]; if (f) for (let k = c; k <= M; k++) A[r][k] -= f * A[c][k]; }
+      }
+      const nx = new Array(M).fill(0);
+      for (let r = M - 1; r >= 0; r--) { let sum = A[r][M]; for (let k = r + 1; k < M; k++) sum -= A[r][k] * nx[k]; nx[r] = sum / A[r][r]; }
+      x = nx; T.push(t); for (let i = 0; i < N; i++) V[i].push(x[i]);
+    }
+    return { T, V, names, stop };
+  }
+  const TRACE = ["#c4b0ff", "#5fd3a2", "#f0b35c", "#6fb7ff", "#ff8fb1", "#e6e1f5"];
+  init.spice = () => {
+    const sel = $("#sp-ex"), src = $("#sp-src"), cv = $("#sp-cv"); let res = null, hover = null;
+    Object.keys(NETS).forEach((n) => sel.append(h("option", { value: n }, n)));
+    src.value = NETS[sel.value];
+    function run() {
+      try { res = simulate(src.value); $("#sp-warn").textContent = ""; }
+      catch (e) { res = null; $("#sp-warn").textContent = e.message; }
+      if (res) {
+        $("#sp-legend").replaceChildren(...res.names.map((n, i) => h("span", {}, h("i", { style: "background:" + TRACE[i % TRACE.length] }), "v(" + n + ")")));
+        $("#sp-stats").replaceChildren(...dl(res.names.slice(0, 4).map((n, i) => ["v(" + n + ") at end", si(res.V[i][res.V[i].length - 1], "V")]).concat([["Run time", si(res.stop, "s")]])));
+      }
+      draw();
+    }
+    function draw() {
+      const f = fit(cv); if (!f) return; const { ctx, w, h: ht } = f, c = colors(); ctx.clearRect(0, 0, w, ht);
+      if (!res) return;
+      let lo = 0, hi = 0; for (const v of res.V) for (const y of v) { if (y < lo) lo = y; if (y > hi) hi = y; }
+      if (hi - lo < 1e-9) hi = lo + 1; const padv = (hi - lo) * .08; lo = lo < 0 ? lo - padv : 0; hi += padv;
+      const L = 50, Rr = 12, T0 = 14, B = 26, pw = w - L - Rr, ph = ht - T0 - B, X = (t) => L + (t / res.stop) * pw, Y = (v) => T0 + ((hi - v) / (hi - lo)) * ph;
+      ctx.font = "10.5px " + cssVar("--mono"); ctx.lineWidth = 1; ctx.strokeStyle = c.grid; ctx.fillStyle = c.dim; ctx.beginPath();
+      for (let i = 0; i <= 5; i++) { const x = Math.round(L + pw * i / 5) + .5; ctx.moveTo(x, T0); ctx.lineTo(x, T0 + ph); ctx.fillText(si(res.stop * i / 5, "s"), x - 14, ht - 8); }
+      for (let i = 0; i <= 4; i++) { const v = lo + (hi - lo) * i / 4, y = Math.round(Y(v)) + .5; ctx.moveTo(L, y); ctx.lineTo(L + pw, y); ctx.fillText(+v.toPrecision(2) + " V", 4, y + 4); }
+      ctx.stroke();
+      res.V.forEach((v, i) => { ctx.strokeStyle = TRACE[i % TRACE.length]; ctx.lineWidth = 2; ctx.beginPath(); const st = Math.max(1, Math.floor(v.length / pw)); for (let k = 0; k < v.length; k += st) { const x = X(res.T[k]), y = Y(v[k]); k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke(); });
+      if (hover != null) {
+        const k = Math.max(0, Math.min(res.T.length - 1, Math.round(hover * (res.T.length - 1)))), x = X(res.T[k]);
+        ctx.strokeStyle = c.dim; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(x, T0); ctx.lineTo(x, T0 + ph); ctx.stroke(); ctx.setLineDash([]);
+        ctx.fillStyle = c.ink; const parts = ["t = " + si(res.T[k], "s")].concat(res.names.slice(0, 4).map((n, i) => "v(" + n + ") = " + si(res.V[i][k], "V")));
+        const bx = Math.min(x + 10, w - 150); parts.forEach((p, i) => ctx.fillText(p, bx, T0 + 12 + i * 14));
+      }
+    }
+    sel.addEventListener("change", () => { src.value = NETS[sel.value]; run(); });
+    src.addEventListener("input", run);
+    cv.addEventListener("pointermove", (e) => { const r = cv.getBoundingClientRect(); hover = Math.max(0, Math.min(1, (e.clientX - r.left - 50) / (r.width - 62))); draw(); });
+    cv.addEventListener("pointerleave", () => { hover = null; draw(); });
+    redraw.spice = draw; run();
+  };
 
   /* =================== 1. toolpath viewer =================== */
   const EXAMPLES = {
@@ -351,5 +445,5 @@ G0 X0 Y0`,
     redraw.cube = () => { cubeDraw(); }; cubeUI();
   };
 
-  openTab("path");
+  openTab("spice");
 })();

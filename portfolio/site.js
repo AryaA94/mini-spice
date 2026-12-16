@@ -33,23 +33,37 @@
     catch (e) { toast("Press Ctrl+C to copy"); }
   }
 
-  /* ---------- theme ---------- */
   const root = document.documentElement;
-  const isLight = () => root.dataset.theme ? root.dataset.theme === "light" : matchMedia("(prefers-color-scheme: light)").matches;
-  function toggleTheme() {
-    const next = isLight() ? "dark" : "light";
-    root.dataset.theme = next; store.set("aa-theme", next);
-    window.dispatchEvent(new Event("aa-theme"));
-  }
-  $("#theme").addEventListener("click", toggleTheme);
   const cssVar = (n) => getComputedStyle(root).getPropertyValue(n).trim();
   AA.cssVar = cssVar;
 
   /* ---------- text from profile ---------- */
   $("#lede").textContent = F.intro || "";
-  const hw = P.filter((p) => p.type === "hardware").length, sw = P.filter((p) => p.type === "software").length;
-  const facts = $("#facts");
-  for (const [k, v] of [["Projects", P.length], ["Hardware", hw], ["Software", sw]]) facts.append(h("div", {}, h("dt", {}, k), h("dd", {}, String(v))));
+  const now = (F.about && F.about.now) || [];
+  $("#status").textContent = (now.find((t) => /open to/i.test(t)) || "").replace(/^./, (m) => m.toUpperCase());
+  $("#building").textContent = P.filter((p) => /in progress/i.test(p.status || "")).map((p) => p.title).join(" · ");
+  const lk = (n) => ((F.links || []).find((l) => l.label === n) || {}).href;
+  for (const [id, n] of [["#gh", "GitHub"], ["#li", "LinkedIn"]]) { const a = $(id), u = lk(n); if (u) { a.href = u; a.target = "_blank"; a.rel = "noopener noreferrer"; } else a.remove(); }
+
+  /* ---------- the hero board: each part is a project ---------- */
+  (function pcb() {
+    const board = $("#pcb"), svg = $("#pcb-traces"), NS = "http://www.w3.org/2000/svg";
+    // slots: [x%, y%, side, trace path from the part's edge to the chip]
+    const L = [[3, 5, "l", "M37 14 H43 L47 18 V40"], [3, 41, "l", "M37 50 H40"], [3, 77, "l", "M37 86 H43 L47 82 V60"]];
+    const R = [[63, 5, "r", "M63 14 H57 L53 18 V40"], [63, 41, "r", "M63 50 H60"], [63, 77, "r", "M63 86 H57 L53 82 V60"]];
+    const sw = P.filter((p) => p.type === "software"), hw = P.filter((p) => p.type !== "software");
+    const place = [...sw.slice(0, 3).map((p, i) => [p, L[i]]), ...hw.slice(0, 3).map((p, i) => [p, R[i]])];
+    const paths = [], btns = [];
+    place.forEach(([p, [x, y, side, d]], k) => {
+      const path = document.createElementNS(NS, "path"); path.setAttribute("d", d); svg.append(path); paths.push(path);
+      const b = h("button", { class: "part " + side, type: "button", style: "left:" + x + "%;top:" + y + "%", "aria-label": "Open " + p.title },
+        h("small", {}, (p.type === "software" ? "U" : "M") + (k + 1)), h("strong", {}, p.title), h("em", {}, p.status || ""));
+      const on = () => { paths[k].classList.add("on", "flow"); b.classList.add("on"); }, off = () => { paths[k].classList.remove("on", "flow"); b.classList.remove("on"); };
+      b.addEventListener("pointerenter", on); b.addEventListener("pointerleave", off); b.addEventListener("focus", on); b.addEventListener("blur", off);
+      b.addEventListener("click", () => go("p/" + p.slug));
+      board.append(b); btns.push(b);
+    });
+  })();
 
   // lead may contain <em>…</em>; build it without innerHTML
   const lead = $("#about-lead");
@@ -164,50 +178,17 @@
     $$(".block-head, .grid > *, .lab, .about > *, .contact").forEach((el) => { el.classList.add("rv"); ro.observe(el); });
   }
 
-  /* ---------- hero oscilloscope ---------- */
-  (function scope() {
-    const cv = $("#scope"), card = $("#scope-card"), ctx = cv.getContext("2d");
-    const shapes = ["SINE", "SQUARE", "TRIANGLE"];
-    let w = 0, ht = 0, dpr = 1, shape = 0, f = 2.5, a = .55, tf = f, ta = a, ph = 0, run = false, last = 0, col = {};
-    const read = $("#scope-read");
-    function colors() { col = { grid: cssVar("--plot-grid"), trace: cssVar("--acc"), glow: cssVar("--acc") }; }
-    function size() { dpr = Math.min(2, devicePixelRatio || 1); w = cv.clientWidth; ht = cv.clientHeight; cv.width = w * dpr; cv.height = ht * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); draw(); }
-    const val = (x) => { const u = ((x * f + ph) % 1 + 1) % 1; return shape === 0 ? Math.sin(u * 6.2832) : shape === 1 ? (u < .5 ? 1 : -1) : 1 - 4 * Math.abs(u - .5); };
-    function draw() {
-      ctx.clearRect(0, 0, w, ht);
-      ctx.strokeStyle = col.grid; ctx.lineWidth = 1; ctx.beginPath();
-      for (let i = 1; i < 10; i++) { const x = Math.round(w * i / 10) + .5; ctx.moveTo(x, 0); ctx.lineTo(x, ht); }
-      for (let j = 1; j < 8; j++) { const y = Math.round(ht * j / 8) + .5; ctx.moveTo(0, y); ctx.lineTo(w, y); }
-      ctx.stroke();
-      ctx.strokeStyle = col.trace; ctx.lineWidth = 2; ctx.lineJoin = "round"; ctx.shadowColor = col.glow; ctx.shadowBlur = 8; ctx.beginPath();
-      for (let x = 0; x <= w; x += 2) { const y = ht / 2 - val(x / w) * a * ht * .45; x ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
-      ctx.stroke(); ctx.shadowBlur = 0;
-      read.textContent = (f * 100).toFixed(0) + " Hz · " + (a * 8).toFixed(1) + " Vpp";
-    }
-    function frame(t) { if (!run) return; const dt = Math.min(.05, (t - last) / 1000); last = t; ph -= dt * .35; f += (tf - f) * Math.min(1, dt * 8); a += (ta - a) * Math.min(1, dt * 8); draw(); requestAnimationFrame(frame); }
-    function start() { if (run || reduce) return; run = true; last = performance.now(); requestAnimationFrame(frame); }
-    function stop() { run = false; }
-    card.addEventListener("pointermove", (e) => { const r = cv.getBoundingClientRect(); tf = 1 + Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * 7; ta = .15 + Math.max(0, Math.min(1, 1 - (e.clientY - r.top) / r.height)) * .8; if (reduce) { f = tf; a = ta; draw(); } });
-    card.addEventListener("click", () => { shape = (shape + 1) % 3; $("#scope-shape").textContent = shapes[shape]; if (reduce) draw(); });
-    window.addEventListener("resize", size); window.addEventListener("aa-theme", () => { colors(); draw(); });
-    matchMedia("(prefers-color-scheme: light)").addEventListener("change", () => { colors(); draw(); });
-    colors(); size();
-    if ("IntersectionObserver" in window) new IntersectionObserver((es) => (es[0].isIntersecting && !document.hidden ? start() : stop())).observe(card); else start();
-    document.addEventListener("visibilitychange", () => (document.hidden ? stop() : start()));
-  })();
-
   /* ---------- command palette ---------- */
   const pal = $("#palette"), pq = $("#pal-q"), plist = $("#pal-list");
   let items = [], sel = 0, palOpener = null;
   const actions = () => [
     ...P.map((p, i) => ({ label: p.title, hint: "Project · " + p.type, run: () => go("p/" + p.slug) })),
     ...[["Projects", "projects"], ["Lab", "lab"], ["About", "about"], ["Contact", "contact"]].map(([l, id]) => ({ label: l, hint: "Section", run: () => { go(id); } })),
+    { label: "Lab: Circuit solver", hint: "Lab", run: () => AA.openTab && AA.openTab("spice") },
     { label: "Lab: Toolpath viewer", hint: "Lab", run: () => AA.openTab && AA.openTab("path") },
     { label: "Lab: RC filter", hint: "Lab", run: () => AA.openTab && AA.openTab("rc") },
     { label: "Lab: LED cube designer", hint: "Lab", run: () => AA.openTab && AA.openTab("cube") },
     { label: "Copy email", hint: "Action", run: () => copy(email, "Email copied") },
-    { label: "Toggle light / dark", hint: "Action", run: toggleTheme },
-    { label: "3D board", hint: "Page", run: () => { location.href = "board.html"; } },
     ...(F.links || []).map((l) => ({ label: l.label, hint: "Link", run: () => window.open(safe(l.href), "_blank", "noopener,noreferrer") })),
   ];
   function renderPal() {
