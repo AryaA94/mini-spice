@@ -8,7 +8,6 @@
 
 import * as THREE from "./three.module.min.js";
 import { RoundedBoxGeometry } from "./RoundedBoxGeometry.js";
-import { toonMat, outlineChildren } from "./toon.js";
 
 const box = (w, h, d, mat, x = 0, y = 0, z = 0) => {
   const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
@@ -41,31 +40,37 @@ function canvasTex(w, h, draw, srgb = true) {
 }
 function rng(seed) { return () => ((seed = (seed * 16807) % 2147483647) / 2147483647); }
 
-const INKC = "#1c1626";
-
-// flat orange planks with a few chunky grain strokes and simple knots
-function woodTexture() {
-  const r = rng(5), W = 1024, H = 512;
+function woodTexture(big) {
+  const r = rng(5), W = big ? 2048 : 1024, H = W / 2;
   const t = canvasTex(W, H, (x) => {
-    const planks = 4, tones = ["#171521", "#1b1927", "#14121d", "#1e1c2b"];
+    x.fillStyle = "#5a3b24"; x.fillRect(0, 0, W, H);
+    const planks = 5;
     for (let p = 0; p < planks; p++) {
-      const y0 = (p * H) / planks, ph = H / planks;
-      x.fillStyle = tones[p % tones.length]; x.fillRect(0, y0, W, ph);
-      x.lineCap = "round";
-      for (let k = 0; k < 16; k++) {
-        const y = y0 + 8 + r() * (ph - 16), x0 = r() * W, len = 120 + r() * 360, amp = 2 + r() * 5;
-        x.strokeStyle = r() < 0.7 ? "rgba(0,0,0,.45)" : "rgba(167,139,250,.07)";
-        x.lineWidth = 2 + r() * 3;
+      const y0 = (p * H) / planks, ph = H / planks, tone = 0.82 + r() * 0.32;
+      const g = x.createLinearGradient(0, y0, 0, y0 + ph);
+      g.addColorStop(0, `rgb(${Math.round(128 * tone)},${Math.round(86 * tone)},${Math.round(54 * tone)})`);
+      g.addColorStop(1, `rgb(${Math.round(110 * tone)},${Math.round(72 * tone)},${Math.round(44 * tone)})`);
+      x.fillStyle = g; x.fillRect(0, y0, W, ph);
+      // long grain lines with a slow wobble
+      for (let k = 0; k < 70; k++) {
+        const y = y0 + r() * ph, a = 0.03 + r() * 0.09, amp = 1 + r() * 5, f = 0.002 + r() * 0.006, phs = r() * 9;
+        x.strokeStyle = `rgba(${r() < 0.55 ? "40,22,10" : "175,128,84"},${a})`;
+        x.lineWidth = 0.5 + r() * 2.2;
         x.beginPath();
-        for (let X = 0; X <= len; X += 20) { const Y = y + Math.sin((X + x0) * 0.02) * amp; X ? x.lineTo(x0 + X, Y) : x.moveTo(x0, Y); }
+        for (let X = 0; X <= W; X += 12) { const Y = y + Math.sin(X * f + phs) * amp + Math.sin(X * f * 3.1) * amp * 0.3; X ? x.lineTo(X, Y) : x.moveTo(X, Y); }
         x.stroke();
       }
-      if (p % 2 === 0) {
-        const cx = 120 + r() * (W - 240), cy = y0 + ph * 0.5, rx = 16 + r() * 10;
-        x.strokeStyle = "rgba(0,0,0,0)"; x.lineWidth = 0;
-        for (let k = 3; k > 0; k--) { x.beginPath(); x.ellipse(cx, cy, rx * k * 0.55, rx * k * 0.25, 0, 0, 7); x.stroke(); }
+      // a knot or two, with grain bending round it
+      for (let k = 0; k < 1 + Math.floor(r() * 2); k++) {
+        const cx = r() * W, cy = y0 + ph * (0.3 + r() * 0.4), rx = 10 + r() * 16;
+        for (let ring = 6; ring > 0; ring--) {
+          x.strokeStyle = `rgba(45,24,10,${0.1 + ring * 0.03})`; x.lineWidth = 1.5;
+          x.beginPath(); x.ellipse(cx, cy, rx * ring * 0.5, rx * ring * 0.18, 0, 0, 7); x.stroke();
+        }
+        x.fillStyle = "rgba(38,20,8,.6)"; x.beginPath(); x.ellipse(cx, cy, rx * 0.45, rx * 0.2, 0, 0, 7); x.fill();
       }
-      x.fillStyle = "#08070d"; x.fillRect(0, y0, W, 4);
+      x.fillStyle = "rgba(18,9,3,.6)"; x.fillRect(0, y0, W, 3);
+      x.fillStyle = "rgba(255,220,180,.06)"; x.fillRect(0, y0 + 3, W, 2);
     }
   });
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
@@ -73,34 +78,55 @@ function woodTexture() {
   return t;
 }
 
-// pegboard on the wall behind the bench, with outlined tools hanging on it
-function pegboardTexture() {
-  const W = 1024, H = Math.round(W * 0.42), s = W / 2048;
+// pegboard on the wall behind the bench, with tools hanging on it
+function pegboardTexture(big) {
+  const W = big ? 2048 : 1024, H = Math.round(W * 0.42), s = W / 2048;
   return canvasTex(W, H, (x) => {
-    x.fillStyle = "#0e0c16"; x.fillRect(0, 0, W, H);
+    const g = x.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, "#3b3027"); g.addColorStop(1, "#594634");
+    x.fillStyle = g; x.fillRect(0, 0, W, H);
     for (let Y = 18 * s; Y < H; Y += 36 * s) for (let X = 18 * s; X < W; X += 36 * s) {
-      x.fillStyle = "#05040a"; x.beginPath(); x.arc(X, Y, 4.5 * s, 0, 7); x.fill();
+      x.fillStyle = "rgba(10,6,3,.75)"; x.beginPath(); x.arc(X, Y, 4.5 * s, 0, 7); x.fill();
     }
-    x.lineJoin = "round";
-    // every shape: crisp offset shadow, fill, outline
-    const shape = (fill, draw) => {
-      x.save(); x.translate(7 * s, 9 * s); x.fillStyle = "rgba(0,0,0,.55)"; draw(); x.fill(); x.restore();
-      x.fillStyle = fill; draw(); x.fill();
-      x.strokeStyle = "rgba(167,139,250,.35)"; x.lineWidth = 2.5 * s; draw(); x.stroke();
+    // tool silhouettes, with a soft drop shadow so they sit off the board
+    const tool = (fn) => {
+      x.save(); x.shadowColor = "rgba(0,0,0,.55)"; x.shadowBlur = 18 * s; x.shadowOffsetX = 6 * s; x.shadowOffsetY = 10 * s;
+      fn(); x.restore();
     };
-    const rect = (X, Y, w, h, r = 0) => () => { x.beginPath(); x.roundRect(X, Y, w, h, r); };
-    const circ = (X, Y, rad) => () => { x.beginPath(); x.arc(X, Y, rad, 0, 7); };
-    const screwdriver = (X, Y, col, len) => { shape("#8b8aa0", rect(X - 4 * s, Y + 95 * s, 8 * s, len * s)); shape(col, rect(X - 15 * s, Y, 30 * s, 100 * s, 12 * s)); };
-    const pliers = (X, Y, col) => { shape("#8b8aa0", rect(X - 11 * s, Y - 70 * s, 22 * s, 75 * s, 4 * s)); shape(col, rect(X - 15 * s, Y, 13 * s, 200 * s, 6 * s)); shape(col, rect(X + 3 * s, Y, 13 * s, 200 * s, 6 * s)); };
-    const spool = (X, Y, col) => { shape("#1c1830", circ(X, Y, 58 * s)); shape(col, circ(X, Y, 44 * s)); shape("#1c1830", circ(X, Y, 13 * s)); };
-    shape("#6b6a80", rect(160 * s, 90 * s, 46 * s, 520 * s, 4 * s));
-    x.fillStyle = INKC; for (let k = 0; k < 40; k++) x.fillRect(160 * s, (104 + k * 12) * s, (k % 5 ? 12 : 22) * s, 3 * s);
-    [["#6d3fc4"], ["#a78bfa"], ["#8a8aa3"], ["#5b4a8f"]].forEach(([c], k) => screwdriver((300 + k * 62) * s, 110 * s, c, 120 + k * 20));
-    pliers(640 * s, 170 * s, "#a78bfa");
-    pliers(780 * s, 160 * s, "#6d3fc4");
-    spool(1300 * s, 200 * s, "#a78bfa"); spool(1440 * s, 200 * s, "#8a8aa3"); spool(1580 * s, 200 * s, "#5b4a8f");
-    spool(1370 * s, 360 * s, "#6d3fc4"); spool(1510 * s, 360 * s, "#c4b0ff");
-    ["#a78bfa", "#6d3fc4", "#8a8aa3", "#5b4a8f", "#c4b0ff"].forEach((c, k) => shape(c, rect((1700 + k * 62) * s, 520 * s, 54 * s, 70 * s, 8 * s)));
+    const pliers = (X, Y, col) => tool(() => {
+      x.fillStyle = col;
+      x.save(); x.translate(X, Y); x.rotate(-0.12);
+      x.fillRect(-14 * s, 0, 12 * s, 200 * s); x.fillRect(4 * s, 0, 12 * s, 200 * s);
+      x.fillStyle = "#8e9399"; x.fillRect(-10 * s, -70 * s, 22 * s, 75 * s);
+      x.restore();
+    });
+    const screwdriver = (X, Y, col, len) => tool(() => {
+      x.fillStyle = "#a9adb3"; x.fillRect(X - 4 * s, Y + 95 * s, 8 * s, len * s);
+      x.fillStyle = col; x.beginPath(); x.roundRect(X - 15 * s, Y, 30 * s, 100 * s, 12 * s); x.fill();
+    });
+    const spool = (X, Y, col) => tool(() => {
+      x.fillStyle = "#22252a"; x.beginPath(); x.arc(X, Y, 58 * s, 0, 7); x.fill();
+      x.fillStyle = col; x.beginPath(); x.arc(X, Y, 46 * s, 0, 7); x.fill();
+      x.fillStyle = "#22252a"; x.beginPath(); x.arc(X, Y, 14 * s, 0, 7); x.fill();
+    });
+    const ruler = (X, Y) => tool(() => {
+      x.fillStyle = "#c9ccd1"; x.fillRect(X, Y, 46 * s, 520 * s);
+      x.fillStyle = "#3a3d42";
+      for (let k = 0; k < 52; k++) x.fillRect(X, Y + k * 10 * s, (k % 5 ? 10 : 20) * s, 2 * s);
+    });
+    const cutters = (X, Y) => tool(() => {
+      x.fillStyle = "#c23b32"; x.fillRect(X - 13 * s, Y, 10 * s, 150 * s); x.fillRect(X + 3 * s, Y, 10 * s, 150 * s);
+      x.fillStyle = "#8e9399"; x.beginPath(); x.moveTo(X - 12 * s, Y); x.lineTo(X, Y - 46 * s); x.lineTo(X + 12 * s, Y); x.fill();
+    });
+    ruler(160 * s, 90 * s);
+    for (const [k, c] of [[0, "#2f5fa8"], [1, "#c23b32"], [2, "#e0ad1c"], [3, "#2f8a4a"]]) screwdriver((300 + k * 60) * s, 110 * s, c, 120 + k * 20);
+    pliers(620 * s, 160 * s, "#c23b32");
+    cutters(740 * s, 170 * s);
+    pliers(860 * s, 150 * s, "#2f5fa8");
+    spool(1300 * s, 200 * s, "#c23b32"); spool(1440 * s, 200 * s, "#1b1b1d"); spool(1580 * s, 200 * s, "#e0ad1c");
+    spool(1370 * s, 360 * s, "#2f8a4a"); spool(1510 * s, 360 * s, "#3d6fd8");
+    // a small shelf of parts bins
+    tool(() => { for (let k = 0; k < 5; k++) { x.fillStyle = ["#d63a3a", "#3d6fd8", "#e0ad1c", "#2f8a4a", "#4f2683"][k]; x.fillRect((1700 + k * 62) * s, 520 * s, 54 * s, 70 * s); } });
   });
 }
 
@@ -113,10 +139,10 @@ function blobTexture() {
 }
 function matTexture() {
   return canvasTex(512, 512, (x, W, H) => {
-    x.fillStyle = "#150f26"; x.fillRect(0, 0, W, H);
-    x.strokeStyle = "rgba(167,139,250,.10)"; x.lineWidth = 1;
+    x.fillStyle = "#2c5f52"; x.fillRect(0, 0, W, H);
+    x.strokeStyle = "rgba(220,240,230,.25)"; x.lineWidth = 1;
     for (let k = 0; k <= W; k += 16) { x.beginPath(); x.moveTo(k, 0); x.lineTo(k, H); x.stroke(); x.beginPath(); x.moveTo(0, k); x.lineTo(W, k); x.stroke(); }
-    x.strokeStyle = "rgba(167,139,250,.22)"; x.lineWidth = 2;
+    x.strokeStyle = "rgba(240,250,245,.45)"; x.lineWidth = 2;
     for (let k = 0; k <= W; k += 80) { x.beginPath(); x.moveTo(k, 0); x.lineTo(k, H); x.stroke(); x.beginPath(); x.moveTo(0, k); x.lineTo(W, k); x.stroke(); }
   });
 }
@@ -134,12 +160,12 @@ export function buildBench(o) {
   const S = o.stock, Y = o.benchY;
   const backZ = -S.y[1], frontZ = -S.y[0], zc = (backZ + frontZ) / 2;
   const M = {
-    steel: toonMat({ color: 0x6f6d85, metalness: 1, roughness: 0.35 }),
-    dark: toonMat({ color: 0x2b2e33, metalness: 0.5, roughness: 0.5 }),
-    black: toonMat({ color: 0x141416, roughness: 0.6 }),
-    vise: toonMat({ color: 0x2a2542, metalness: 0.35, roughness: 0.5 }),
-    alu: toonMat({ color: 0x77758d, metalness: 1, roughness: 0.4 }),
-    tray: toonMat({ color: 0x1d1f22, roughness: 0.8 }),
+    steel: new THREE.MeshStandardMaterial({ color: 0x9aa0a8, metalness: 1, roughness: 0.35 }),
+    dark: new THREE.MeshStandardMaterial({ color: 0x2b2e33, metalness: 0.5, roughness: 0.5 }),
+    black: new THREE.MeshStandardMaterial({ color: 0x141416, roughness: 0.6 }),
+    vise: new THREE.MeshStandardMaterial({ color: 0x3a4a5c, metalness: 0.35, roughness: 0.5 }),
+    alu: new THREE.MeshStandardMaterial({ color: 0xb9bdc3, metalness: 1, roughness: 0.4 }),
+    tray: new THREE.MeshStandardMaterial({ color: 0x1d1f22, roughness: 0.8 }),
   };
   const blob = blobTexture();
   const shadow = (x, z, w, d, op = 1) => {
@@ -151,17 +177,16 @@ export function buildBench(o) {
 
   // --- bench top
   RSEG = o.lite ? 2 : 3;
-  const woodMap = woodTexture();
+  const woodMap = woodTexture(!o.lite);
   woodMap.anisotropy = o.lite ? 4 : 8;
-  const top = new THREE.Mesh(new THREE.BoxGeometry(1600, 40, 1000), toonMat({ map: woodMap, roughness: 0.72 }));
-  top.userData.noOutline = true;
+  const top = new THREE.Mesh(new THREE.BoxGeometry(1600, 40, 1000), new THREE.MeshStandardMaterial({ map: woodMap, roughness: 0.72 }));
   top.position.set(0, Y - 20, zc);
   top.receiveShadow = true;
   g.add(top);
 
   // --- the wall behind the bench: pegboard and tools
   {
-    const wall = new THREE.Mesh(new THREE.PlaneGeometry(1700, 714), toonMat({ map: pegboardTexture(), roughness: 0.9 }));
+    const wall = new THREE.Mesh(new THREE.PlaneGeometry(1700, 714), new THREE.MeshStandardMaterial({ map: pegboardTexture(!o.lite), roughness: 0.9 }));
     wall.position.set(0, Y + 357, backZ - 330);
     wall.receiveShadow = true;
     g.add(wall);
@@ -170,14 +195,14 @@ export function buildBench(o) {
   // --- a desk lamp: a warm pool of light on the plate
   let lamp = null;
   {
-    const lm = toonMat({ color: 0x2a2c31, metalness: 0.6, roughness: 0.35 });
+    const lm = new THREE.MeshStandardMaterial({ color: 0x2a2c31, metalness: 0.6, roughness: 0.35 });
     const L = new THREE.Group();
     L.add(cyl(40, 10, lm));
     const arm1 = new THREE.Mesh(new THREE.CylinderGeometry(4, 4, 260, 12), lm);
     arm1.position.set(0, 135, 0); arm1.rotation.z = -0.35;
     const arm2 = new THREE.Mesh(new THREE.CylinderGeometry(4, 4, 220, 12), lm);
     arm2.position.set(-95, 290, 0); arm2.rotation.z = 1.15;
-    const shade = new THREE.Mesh(new THREE.ConeGeometry(42, 70, 28, 1, true), toonMat({ color: 0x2a2c31, metalness: 0.5, roughness: 0.4, side: THREE.DoubleSide }));
+    const shade = new THREE.Mesh(new THREE.ConeGeometry(42, 70, 28, 1, true), new THREE.MeshStandardMaterial({ color: 0x2a2c31, metalness: 0.5, roughness: 0.4, side: THREE.DoubleSide }));
     shade.position.set(-185, 300, 0); shade.rotation.z = 0.55;
     const bulb = new THREE.Mesh(new THREE.SphereGeometry(14, 16, 12), new THREE.MeshBasicMaterial({ color: 0xffe2b0, toneMapped: false }));
     bulb.position.set(-178, 288, 0);
@@ -187,10 +212,19 @@ export function buildBench(o) {
     L.rotation.y = -0.7;
     g.add(L);
     shadow(470, backZ - 40, 140, 140);
+    // no shadow from this light: the key light already casts them, and it keeps it cheap
+    // phones skip the light itself (an extra light costs on every pixel); the bulb still glows
+    if (!o.lite) {
+      lamp = new THREE.SpotLight(0xffc98a, 1.2, 0, 0.7, 0.95, 0);
+      L.updateMatrixWorld(true);
+      bulb.getWorldPosition(lamp.position);
+      lamp.target.position.set(-40, S.z[1], zc - 40);
+      g.add(lamp, lamp.target);
+    }
   }
 
   // --- cutting mat on the right
-  const mat = new THREE.Mesh(new THREE.PlaneGeometry(330, 300), toonMat({ map: matTexture(), roughness: 0.9 }));
+  const mat = new THREE.Mesh(new THREE.PlaneGeometry(330, 300), new THREE.MeshStandardMaterial({ map: matTexture(), roughness: 0.9 }));
   mat.rotation.x = -Math.PI / 2;
   mat.position.set(305, Y + 0.2, zc + 70);
   mat.receiveShadow = true;
@@ -324,14 +358,14 @@ export function buildBench(o) {
     coil.castShadow = true;
     holder.add(coil);
     const iron = new THREE.Group();
-    iron.add(cyl(9, 70, toonMat({ color: 0x4f2683, roughness: 0.5 }), 0, 0, 0));
+    iron.add(cyl(9, 70, new THREE.MeshStandardMaterial({ color: 0x2f5fa8, roughness: 0.5 }), 0, 0, 0));
     iron.add(cyl(3, 50, M.steel, 0, 70, 0, 16));
     const tipc = new THREE.Mesh(new THREE.ConeGeometry(3, 14, 16), M.dark);
     tipc.position.y = 127; iron.add(tipc);
     iron.rotation.x = Math.PI / 2 - 0.9;
     iron.position.set(0, 18, -12);
     holder.add(iron);
-    holder.add(cyl(14, 12, toonMat({ color: 0x8b7bb8, metalness: 0.8, roughness: 0.6 }), 26, 0, 22));
+    holder.add(cyl(14, 12, new THREE.MeshStandardMaterial({ color: 0xc89b3c, metalness: 0.8, roughness: 0.6 }), 26, 0, 22));
     holder.position.set(415, Y, backZ + 30);
     holder.rotation.y = Math.PI + 0.5;
     g.add(holder);
@@ -341,13 +375,13 @@ export function buildBench(o) {
   // --- the e-paper desk display on its 15° dock (opens that project)
   {
     const dev = new THREE.Group();
-    const caseMat = toonMat({ color: 0xc9c5dc, roughness: 0.65 });
+    const caseMat = new THREE.MeshStandardMaterial({ color: 0xd9d6cf, roughness: 0.65 });
     const body = new THREE.Group();
     body.add(rbox(135, 84, 31, 6, caseMat, 0, 0, 0));
-    const scr = new THREE.Mesh(new THREE.PlaneGeometry(92, 69), toonMat({ map: o.epaperTex, roughness: 0.9 }));
+    const scr = new THREE.Mesh(new THREE.PlaneGeometry(92, 69), new THREE.MeshStandardMaterial({ map: o.epaperTex, roughness: 0.9 }));
     scr.position.set(-8, 42, 15.7);
     body.add(scr);
-    for (const yy of [10, 74]) body.add(box(118, 0.6, 0.8, toonMat({ color: 0xa7a3bd }), -8, yy, 15.6));
+    for (const yy of [10, 74]) body.add(box(118, 0.6, 0.8, new THREE.MeshStandardMaterial({ color: 0xb9b5ad }), -8, yy, 15.6));
     const collar = new THREE.Mesh(new THREE.CylinderGeometry(7, 7, 4, 24), M.dark);
     collar.rotation.z = Math.PI / 2; collar.position.set(69.5, 42, 0);
     const knob = new THREE.Mesh(new THREE.SphereGeometry(5, 16, 12), M.black);
@@ -368,8 +402,8 @@ export function buildBench(o) {
   const cubeLeds = [];
   {
     const cube = new THREE.Group();
-    cube.add(box(64, 3, 64, toonMat({ color: 0x2a2838, roughness: 0.7 })));
-    const lm = (i) => toonMat({ color: 0xb8d3ff, emissive: 0x3d7bff, emissiveIntensity: 0, roughness: 0.15, transparent: true, opacity: 0.85 });
+    cube.add(box(64, 3, 64, new THREE.MeshStandardMaterial({ color: 0xc9a46a, roughness: 0.7 })));
+    const lm = (i) => new THREE.MeshStandardMaterial({ color: 0xb8d3ff, emissive: 0x3d7bff, emissiveIntensity: 0, roughness: 0.15, transparent: true, opacity: 0.85 });
     for (let l = 0; l < 3; l++) for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) {
       const mat = lm();
       const m = new THREE.Mesh(new THREE.SphereGeometry(3, 14, 10), mat);
@@ -389,7 +423,7 @@ export function buildBench(o) {
   // --- multimeter with its leads
   {
     const mm = new THREE.Group();
-    mm.add(rbox(88, 34, 170, 12, toonMat({ color: 0x3a2a63, roughness: 0.55 })));
+    mm.add(rbox(88, 34, 170, 12, new THREE.MeshStandardMaterial({ color: 0xe0ad1c, roughness: 0.55 })));
     mm.add(rbox(74, 6, 150, 6, M.black, 0, 30, 0));
     const lcd = new THREE.Mesh(new THREE.PlaneGeometry(58, 28), new THREE.MeshBasicMaterial({ map: canvasTex(232, 112, (x) => { x.fillStyle = "#9fae94"; x.fillRect(0, 0, 232, 112); x.fillStyle = "#1d241a"; x.font = '700 64px "JetBrains Mono", monospace'; x.fillText("3.30", 40, 82); x.font = '600 22px "JetBrains Mono", monospace'; x.fillText("V", 196, 82); }) }));
     lcd.rotation.x = -Math.PI / 2; lcd.position.set(0, 38.2, -45);
@@ -400,9 +434,9 @@ export function buildBench(o) {
     mm.rotation.y = 0.35;
     g.add(mm);
     shadow(-385, frontZ - 10, 150, 230);
-    for (const [col, dx] of [[0xa78bfa, -14], [0x1b1b1d, 14]]) {
+    for (const [col, dx] of [[0xc23b32, -14], [0x1b1b1d, 14]]) {
       const pts = [new THREE.Vector3(dx, 38, 70), new THREE.Vector3(dx * 2, 30, 120), new THREE.Vector3(dx * 4 + 40, 4, 160), new THREE.Vector3(dx * 3 + 120, 4, 120)];
-      const lead = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, 2.2, 8, false), toonMat({ color: col, roughness: 0.5 }));
+      const lead = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, 2.2, 8, false), new THREE.MeshStandardMaterial({ color: col, roughness: 0.5 }));
       lead.castShadow = true;
       mm.add(lead);
     }
@@ -416,20 +450,18 @@ export function buildBench(o) {
     g.add(sp);
     shadow(180, frontZ + 50, 90, 90);
     const mug = new THREE.Group();
-    const mugMat = toonMat({ color: 0x4f2683, roughness: 0.35 });
+    const mugMat = new THREE.MeshStandardMaterial({ color: 0x4f2683, roughness: 0.35 });
     mug.add(cyl(40, 95, mugMat));
     const handle = new THREE.Mesh(new THREE.TorusGeometry(24, 6, 12, 24, Math.PI), mugMat);
     handle.rotation.z = -Math.PI / 2; handle.position.set(40, 48, 0);
     mug.add(handle);
-    const coffee = new THREE.Mesh(new THREE.CircleGeometry(36, 32), toonMat({ color: 0x2a160b, roughness: 0.2 }));
+    const coffee = new THREE.Mesh(new THREE.CircleGeometry(36, 32), new THREE.MeshStandardMaterial({ color: 0x2a160b, roughness: 0.2 }));
     coffee.rotation.x = -Math.PI / 2; coffee.position.y = 86;
     mug.add(coffee);
     mug.position.set(420, Y, frontZ + 30);
     g.add(mug);
     shadow(420, frontZ + 30, 120, 120);
   }
-
-  outlineChildren(g);
 
   return {
     group: g,

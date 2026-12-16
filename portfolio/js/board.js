@@ -4,7 +4,8 @@
 
 import * as THREE from "./three.module.min.js";
 import { OrbitControls } from "./OrbitControls.js";
-import { toonMat, outlineGroup, outlineChildren, outlineBox, setOutlinesVisible, setOutlineColor, INK } from "./toon.js";
+import { RoomEnvironment } from "./RoomEnvironment.js";
+import { setLite, toonMat, outlineGroup, outlineChildren, outlineBox, setOutlinesVisible, setOutlineColor, INK } from "./toon.js";
 import { buildBench } from "./bench.js";
 import { initMascot } from "./mascot.js";
 import { GCODE as CHECKED_GCODE, CHECK } from "./intro-gcode.js";
@@ -66,16 +67,22 @@ let dpr = saved && saved.v === 3 ? clamp(saved.dpr, MIN_DPR, MAX_DPR) : Math.min
 renderer.setPixelRatio(dpr);
 // flat colours: no tone mapping, no environment map, no post-processing passes
 renderer.shadowMap.enabled = tier < 1;
-renderer.shadowMap.type = THREE.PCFShadowMap; // soft edges; shadows only redraw on demand
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 0.95;
+renderer.shadowMap.type = lite ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap; // shadows only redraw on demand
 // shadows only move when something casting them moves, so they are redrawn on
 // demand (markShadows) instead of every frame
 renderer.shadowMap.autoUpdate = false;
 renderer.shadowMap.needsUpdate = true;
 const markShadows = () => { renderer.shadowMap.needsUpdate = true; };
 
-const BG = 0x07060b; // near-black
+const BG = 0x131115;
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(BG);
+scene.fog = new THREE.Fog(BG, 750, 1900);
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.32;
 const BENCH_Y = -62; // bench top, under the vise
 
 const camera = new THREE.PerspectiveCamera(30, 1, 5, 5000);
@@ -85,12 +92,11 @@ Object.assign(controls, {
   minDistance: 110, maxDistance: 900, minPolarAngle: 0.12, maxPolarAngle: 1.22,
 });
 
-scene.add(new THREE.HemisphereLight(0xb9a8ff, 0x1a1030, 0.55));
-// a purple rim light from behind gives the dark scene its edge
-const rim = new THREE.DirectionalLight(0x8b5cf6, 1.1);
-rim.position.set(180, 160, -260);
+scene.add(new THREE.HemisphereLight(0xfff3e4, 0x1b1622, 0.45));
+const rim = new THREE.DirectionalLight(0xa58bff, 0.35);
+rim.position.set(220, 140, -240);
 scene.add(rim);
-const key = new THREE.DirectionalLight(0xece6ff, 1.25);
+const key = new THREE.DirectionalLight(0xfff0dc, 2.3);
 key.position.set(-150, 320, 190);
 key.castShadow = true;
 {
@@ -204,7 +210,6 @@ hmGeo.setAttribute("color", colAttr);
 hmGeo.setIndex(new THREE.BufferAttribute(hmIdx, 1));
 hmGeo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 200);
 const aluMat = toonMat({ vertexColors: true, metalness: 1, roughness: 0.42 });
-aluMat.color.setRGB(0.4, 0.38, 0.5); // dark anodised plate with a violet cast
 const plateMeshes = []; // everything that makes up the machined plate (hidden in X-ray)
 const stockTop = new THREE.Mesh(hmGeo, aluMat);
 plateMeshes.push(stockTop);
@@ -1832,7 +1837,7 @@ function setView(v) {
   // cyan outlines, and the board's inner copper layer showing through
   setOutlinesVisible(xray);
   setOutlineColor(xray ? 0x6d44c9 : INK);
-  scene.background.set(xray ? 0x0a0716 : BG);
+  scene.background.set(xray ? 0x0a0716 : BG); scene.fog.color.set(xray ? 0x0a0716 : BG);
   if (bench) bench.group.visible = !xray;
   for (const m of plateMeshes) m.visible = !xray;
   // X-ray stays fully opaque (see-through parts are what made it slow): part bodies hide,
@@ -1841,7 +1846,7 @@ function setView(v) {
   if (!xrayHide) {
     xrayHide = [];
     for (const root of [boardRoot, ...expBoards.map((e) => e.group)]) root.traverse((o) => {
-      if (o.isMesh && !o.userData.isOutline && o !== innerLayer && !Array.isArray(o.material) && o.material.isMeshLambertMaterial && o.material.colorWrite) xrayHide.push(o);
+      if (o.isMesh && !o.userData.isOutline && o !== innerLayer && !Array.isArray(o.material) && (o.material.isMeshLambertMaterial || o.material.isMeshStandardMaterial) && o.material.colorWrite) xrayHide.push(o);
     });
   }
   for (const m of xrayHide) m.visible = !xray;

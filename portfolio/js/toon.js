@@ -11,20 +11,20 @@ import { mergeVertices, mergeGeometries } from "./BufferGeometryUtils.js";
 
 export const INK = 0x1c1626; // default outline colour (outlines only show in X-ray now)
 
-/**
- * Drop-in for MeshStandardMaterial / MeshPhysicalMaterial: takes the same properties and
- * ignores the ones a matte, per-vertex-lit material has no use for (roughness, metalness,
- * clearcoat). Lambert is cheap and gives soft, even shading.
- */
+export let LITE = false; // phones get the cheaper Lambert material
+export const setLite = (v) => { LITE = !!v; };
+
+/** Realistic materials: PBR with the shared environment map; Lambert on low-end devices. */
 export function toonMat(p = {}) {
   const { roughness, metalness, clearcoat, clearcoatRoughness, envMapIntensity, keepDark, ...rest } = p;
-  const m = new THREE.MeshLambertMaterial(rest);
-  if (m.color && !p.map && metalness > 0.5 && !(p.emissive && p.emissiveIntensity > 0)) {
-    // bare metal reads as a lighter, slightly cooler grey when there is no reflection to show it
-    const hsl = {}; m.color.getHSL(hsl);
-    m.color.setHSL(hsl.h, hsl.s * 0.6, hsl.l + (1 - hsl.l) * 0.12);
+  if (LITE) {
+    const m = new THREE.MeshLambertMaterial(rest);
+    if (m.color && !p.map && metalness > 0.5 && !(p.emissive && p.emissiveIntensity > 0)) { const hsl = {}; m.color.getHSL(hsl); m.color.setHSL(hsl.h, hsl.s * 0.6, hsl.l + (1 - hsl.l) * 0.12); }
+    return m;
   }
-  return m;
+  const props = { ...rest, roughness, metalness }; if (envMapIntensity !== undefined) props.envMapIntensity = envMapIntensity;
+  if (clearcoat !== undefined) return new THREE.MeshPhysicalMaterial({ ...props, clearcoat, clearcoatRoughness });
+  return new THREE.MeshStandardMaterial(props);
 }
 
 /* ---------- outlines ---------- */
@@ -42,7 +42,7 @@ let visible = false;
 function qualifies(m) {
   if (!m.isMesh || m.isInstancedMesh || m.userData.noOutline || m.userData.isOutline) return false;
   const mat = m.material;
-  if (!mat || Array.isArray(mat) || !mat.isMeshLambertMaterial || mat.transparent || !mat.colorWrite) return false;
+  if (!mat || Array.isArray(mat) || !(mat.isMeshLambertMaterial || mat.isMeshStandardMaterial) || mat.transparent || !mat.colorWrite) return false;
   return OUTLINE_TYPES.has(m.geometry.type);
 }
 function relativeMatrix(m, root) {
