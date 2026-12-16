@@ -79,36 +79,25 @@ main { margin-left: var(--rail); padding: 0 clamp(20px, 5vw, 72px); max-width: c
 .btn.ghost-btn { background: transparent; }
 .btn.small { padding: 6px 12px; font-size: 13px; border-radius: 9px; }
 
-/* ---------- the hero board ---------- */
-.hero-board { display: grid; gap: 12px; }
-.pcb { position: relative; width: 100%; aspect-ratio: 1; border-radius: 22px; border: 1px solid var(--line-2); background:
-    radial-gradient(circle at 1px 1px, rgba(167, 139, 250, .22) 1px, transparent 1.4px) 0 0 / 22px 22px,
-    linear-gradient(160deg, #130f20, #0a0813); box-shadow: var(--shadow), 0 0 80px -30px rgba(109, 63, 196, .6); }
-.pcb::before, .pcb::after { content: ""; position: absolute; width: 12px; height: 12px; border-radius: 50%; border: 1px solid var(--line-2); background: var(--bg); }
-.pcb::before { left: 14px; top: 14px;  }
-.pcb::after { right: 14px; bottom: 14px; }
-.pcb-traces { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.pcb-traces path { fill: none; stroke: rgba(167, 139, 250, .38); stroke-width: 2; stroke-linejoin: round; vector-effect: non-scaling-stroke; transition: stroke .25s, stroke-width .25s; }
-.pcb-traces path.on { stroke: #c4b0ff; stroke-width: 2.6; filter: drop-shadow(0 0 5px rgba(167, 139, 250, .9)); }
-.pcb-traces path.flow { stroke-dasharray: 3 7; animation: flow 1s linear infinite; stroke: #fff; stroke-width: 2.2; opacity: .85; }
-@keyframes flow { to { stroke-dashoffset: -20; } }
-.pcb-chip { position: absolute; left: 40%; top: 40%; width: 20%; height: 20%; display: grid; place-content: center; text-align: center; border-radius: 9px; background: #0b0814; border: 1px solid rgba(167, 139, 250, .55); box-shadow: 0 0 30px -4px rgba(109, 63, 196, .65);
-  background-image: repeating-linear-gradient(90deg, rgba(167, 139, 250, .6) 0 2px, transparent 2px 9px), repeating-linear-gradient(0deg, rgba(167, 139, 250, .6) 0 2px, transparent 2px 9px); background-size: calc(100% + 12px) 100%, 100% calc(100% + 12px); background-position: -6px 0, 0 -6px; background-repeat: no-repeat; }
-.pcb-chip { background-image: none; }
-.pcb-chip b { font: 600 clamp(20px, 3.2vw, 34px)/1 var(--display); letter-spacing: -.03em; color: #fff; }
-.pcb-chip span { margin-top: 5px; font: 400 clamp(6.5px, .8vw, 9px) var(--mono); color: var(--ink-3); letter-spacing: .05em; }
-.pcb-chip::before, .pcb-chip::after { content: ""; position: absolute; background: repeating-linear-gradient(var(--dir, 90deg), rgba(167, 139, 250, .7) 0 3px, transparent 3px 9px); }
-.pcb-chip::before { left: 10%; right: 10%; top: -5px; height: 4px; --dir: 90deg; }
-.pcb-chip::after { left: 10%; right: 10%; bottom: -5px; height: 4px; --dir: 90deg; }
-.part { position: absolute; width: 34%; height: 18%; display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 0 5%; text-align: left; border-radius: 10px; border: 1px solid var(--line-2); background: rgba(16, 13, 25, .92); transition: transform .25s var(--ease), border-color .25s, background .25s, box-shadow .25s; }
-.part small { font: 400 clamp(8px, .9vw, 10.5px) var(--mono); color: var(--ink-3); letter-spacing: .04em; }
-.part strong { font: 600 clamp(12px, 1.35vw, 16px)/1.15 var(--display); letter-spacing: -.01em; }
-.part em { font: 400 clamp(8px, .85vw, 10px) var(--mono); font-style: normal; color: var(--acc); }
-.part::after { content: ""; position: absolute; top: 50%; width: 9px; height: 9px; margin-top: -4.5px; border-radius: 2px; background: var(--acc-fill); transition: background .25s, box-shadow .25s; }
-.part.l::after { right: -5px; } .part.r::after { left: -5px; }
-.part:hover, .part:focus-visible, .part.on { transform: translateY(-2px); border-color: var(--acc); background: #1a1530; box-shadow: 0 10px 30px -10px rgba(109, 63, 196, .75); }
-.part:hover::after, .part:focus-visible::after, .part.on::after { background: #fff; box-shadow: 0 0 10px #a78bfa; }
+/* ---------- the hero probe board ---------- */
+.hero-board { display: grid; gap: 14px; }
+.probe { position: relative; width: 100%; aspect-ratio: 1; border-radius: 22px; overflow: hidden; border: 1px solid var(--line-2); background:
+    radial-gradient(120% 90% at 50% 0%, #140d26, #07050d 70%); box-shadow: var(--shadow), 0 0 90px -34px rgba(109, 63, 196, .7); cursor: crosshair; touch-action: pan-y; }
+.probe canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.probe::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(transparent 60%, rgba(5, 4, 9, .55)); }
+.probe-hud { position: absolute; z-index: 1; left: 14px; right: 14px; top: 12px; display: flex; justify-content: space-between; color: var(--ink-3); pointer-events: none; }
+.probe-hud span:first-child { color: var(--acc); }
 .pcb-hint { color: var(--ink-3); }
+.enter3d { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 14px; text-decoration: none; border: 1px solid rgba(139, 92, 246, .45); background: linear-gradient(120deg, rgba(109, 63, 196, .28), rgba(109, 63, 196, .06)); transition: transform .3s var(--ease), border-color .3s, box-shadow .3s; }
+.enter3d:hover { transform: translateY(-2px); border-color: var(--acc); box-shadow: 0 14px 40px -16px rgba(139, 92, 246, .8); }
+.e3-tag { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: var(--acc-fill); color: #fff; font-weight: 500; font-size: 13px; flex: none; }
+.e3-text { display: grid; gap: 2px; min-width: 0; }
+.e3-text strong { font: 600 16px var(--display); letter-spacing: -.01em; }
+.e3-text small { color: var(--ink-2); font-size: 13px; line-height: 1.4; }
+.e3-go { margin-left: auto; color: var(--acc); font-size: 20px; transition: transform .3s var(--ease); }
+.enter3d:hover .e3-go { transform: translateX(4px); }
+.rail-nav a.to3d { margin-top: 10px; border: 1px solid rgba(139, 92, 246, .4); color: var(--acc); }
+.rail-nav a.to3d i { color: var(--acc); }
 
 /* ---------- blocks ---------- */
 .block { padding: 96px 0 24px; }

@@ -45,26 +45,6 @@
   const lk = (n) => ((F.links || []).find((l) => l.label === n) || {}).href;
   for (const [id, n] of [["#gh", "GitHub"], ["#li", "LinkedIn"]]) { const a = $(id), u = lk(n); if (u) { a.href = u; a.target = "_blank"; a.rel = "noopener noreferrer"; } else a.remove(); }
 
-  /* ---------- the hero board: each part is a project ---------- */
-  (function pcb() {
-    const board = $("#pcb"), svg = $("#pcb-traces"), NS = "http://www.w3.org/2000/svg";
-    // slots: [x%, y%, side, trace path from the part's edge to the chip]
-    const L = [[3, 5, "l", "M37 14 H43 L47 18 V40"], [3, 41, "l", "M37 50 H40"], [3, 77, "l", "M37 86 H43 L47 82 V60"]];
-    const R = [[63, 5, "r", "M63 14 H57 L53 18 V40"], [63, 41, "r", "M63 50 H60"], [63, 77, "r", "M63 86 H57 L53 82 V60"]];
-    const sw = P.filter((p) => p.type === "software"), hw = P.filter((p) => p.type !== "software");
-    const place = [...sw.slice(0, 3).map((p, i) => [p, L[i]]), ...hw.slice(0, 3).map((p, i) => [p, R[i]])];
-    const paths = [], btns = [];
-    place.forEach(([p, [x, y, side, d]], k) => {
-      const path = document.createElementNS(NS, "path"); path.setAttribute("d", d); svg.append(path); paths.push(path);
-      const b = h("button", { class: "part " + side, type: "button", style: "left:" + x + "%;top:" + y + "%", "aria-label": "Open " + p.title },
-        h("small", {}, (p.type === "software" ? "U" : "M") + (k + 1)), h("strong", {}, p.title), h("em", {}, p.status || ""));
-      const on = () => { paths[k].classList.add("on", "flow"); b.classList.add("on"); }, off = () => { paths[k].classList.remove("on", "flow"); b.classList.remove("on"); };
-      b.addEventListener("pointerenter", on); b.addEventListener("pointerleave", off); b.addEventListener("focus", on); b.addEventListener("blur", off);
-      b.addEventListener("click", () => go("p/" + p.slug));
-      board.append(b); btns.push(b);
-    });
-  })();
-
   // lead may contain <em>…</em>; build it without innerHTML
   const lead = $("#about-lead");
   String((F.about && F.about.lead) || "").split(/(<em>.*?<\/em>)/g).forEach((s) => {
@@ -188,6 +168,7 @@
     { label: "Lab: Toolpath viewer", hint: "Lab", run: () => AA.openTab && AA.openTab("path") },
     { label: "Lab: RC filter", hint: "Lab", run: () => AA.openTab && AA.openTab("rc") },
     { label: "Lab: LED cube designer", hint: "Lab", run: () => AA.openTab && AA.openTab("cube") },
+    { label: "3D workbench", hint: "Page", run: () => { location.href = "board.html"; } },
     { label: "Copy email", hint: "Action", run: () => copy(email, "Email copied") },
     ...(F.links || []).map((l) => ({ label: l.label, hint: "Link", run: () => window.open(safe(l.href), "_blank", "noopener,noreferrer") })),
   ];

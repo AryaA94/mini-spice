@@ -21,6 +21,7 @@
       <a href="#lab" data-s="lab"><i>02</i>Lab</a>
       <a href="#about" data-s="about"><i>03</i>About</a>
       <a href="#contact" data-s="contact"><i>04</i>Contact</a>
+      <a class="to3d" href="board.html"><i>3D</i>Workbench ↗</a>
     </nav>
     <div class="rail-foot">
       <button class="kbd-btn" id="open-palette" type="button" aria-label="Open command menu"><span>Jump to…</span><kbd>Ctrl K</kbd></button>
@@ -47,11 +48,16 @@
         </dl>
       </div>
       <div class="hero-board">
-        <div class="pcb" id="pcb" role="group" aria-label="A circuit board where each part is one of my projects">
-          <svg class="pcb-traces" id="pcb-traces" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
-          <div class="pcb-chip" aria-hidden="true"><b>AA</b><span>EE · WESTERN</span></div>
+        <div class="probe" id="probe" aria-hidden="true">
+          <canvas id="probe-cv"></canvas>
+          <div class="probe-hud mono"><span>PROBE</span><span id="probe-read">X 000  Y 000</span></div>
         </div>
-        <p class="pcb-hint mono">Hover a part to trace it · click to open</p>
+        <p class="pcb-hint mono">Sweep to probe the copper · click to send a pulse</p>
+        <a class="enter3d" href="board.html">
+          <span class="e3-tag mono">3D</span>
+          <span class="e3-text"><strong>Enter the 3D workbench</strong><small>Watch a plate get machined from my G-code, then explore my projects on the board it holds.</small></span>
+          <span class="e3-go" aria-hidden="true">→</span>
+        </a>
       </div>
     </section>
 
@@ -204,5 +210,6 @@
   <script src="projects.js"></script>
   <script src="site.js"></script>
   <script src="lab.js"></script>
+  <script src="probe.js"></script>
 </body>
 </html>
