@@ -80,7 +80,7 @@
       h("h3", {}, p.title),
       h("p", { class: "tag" }, p.tagline || ""),
       specs.length ? h("dl", { class: "p-specs" }, specs.map(([k, v]) => h("div", {}, h("dt", { class: "mono" }, k), h("dd", {}, v)))) : null,
-      h("div", { class: "p-foot mono" }, h("span", {}, p.status || ""), h("span", { class: "p-open" }, "Open →"))
+      h("div", { class: "p-foot mono" }, h("span", {}, p.status || ""), h("span", { class: "p-open" }, "Case study →"))
     );
     card.addEventListener("click", () => go("p/" + p.slug));
     card.addEventListener("pointermove", (e) => { const r = card.getBoundingClientRect(); card.style.setProperty("--mx", e.clientX - r.left + "px"); card.style.setProperty("--my", e.clientY - r.top + "px"); });
@@ -100,60 +100,10 @@
   });
   layout(); AA.layout = layout;
 
-  /* ---------- detail drawer ---------- */
-  const drawer = $("#drawer"), scrim = $("#scrim"), dbody = $("#d-body");
-  let openIdx = -1, opener = null;
-  function openProject(slug) {
-    const i = P.findIndex((p) => p.slug === slug); if (i < 0) return closeProject(true);
-    const p = P[i]; openIdx = i; let n = 0;
-    const at = () => ({ style: "--i:" + n++ });
-    dbody.replaceChildren(...[
-      h("p", { class: "d-ref mono", ...at() }, ref(i) + " · " + p.type + " · " + (p.dates || p.year || "") + (p.status ? " · " + p.status : "")),
-      h("h2", { id: "d-title", ...at() }, p.title),
-      h("p", { class: "d-tag", ...at() }, p.tagline || ""),
-      (p.tags || []).length ? h("div", { class: "chips", ...at() }, p.tags.map((t) => h("span", { class: "chip" }, t))) : null,
-      p.cover ? h("img", { class: "d-cover", src: p.cover, alt: p.title + " photo", ...at() }) : null,
-      h("p", { class: "d-summary", ...at() }, p.summary || ""),
-      (p.specs || []).length ? h("dl", { class: "facts2", ...at() }, p.specs.map(([k, v]) => h("div", {}, h("dt", { class: "mono" }, k), h("dd", {}, v)))) : null,
-      (p.sections || []).map((s) => h("div", { class: "d-sec", ...at() }, h("h3", {}, s.heading), h("p", {}, s.body))),
-      (p.gallery || []).map((g) => h("div", { class: "ph", ...at() }, g.placeholder || "[Photo]")),
-      (p.links || []).length ? h("div", { class: "row wrap", ...at() }, p.links.map((l, j) => h("a", { class: "btn" + (j === 0 ? " primary" : ""), href: l.href }, l.label + " ↗"))) : null,
-      h("button", { type: "button", class: "next-proj", ...at(), onclick: () => go("p/" + P[(i + 1) % P.length].slug) }, h("small", { class: "mono" }, "Next project"), h("strong", {}, P[(i + 1) % P.length].title), h("span", {}, "→")),
-      (p.todo || []).length ? h("div", { class: "todo", ...at() }, h("h3", {}, "Still to add"), h("ul", {}, p.todo.map((t) => h("li", {}, t)))) : null
-    ].flat().filter(Boolean));
-    if (drawer.hidden) {
-      opener = document.activeElement; drawer.hidden = false; scrim.hidden = false;
-      document.body.style.overflow = "hidden"; window.AA.lenis && window.AA.lenis.stop();
-      requestAnimationFrame(() => { drawer.classList.add("on"); scrim.classList.add("on"); });
-      setTimeout(() => $("#d-close").focus(), 60);
-    }
-    drawer.scrollTop = 0;
-  }
-  function closeProject(silent) {
-    if (drawer.hidden) return;
-    drawer.classList.remove("on"); scrim.classList.remove("on"); document.body.style.overflow = ""; window.AA.lenis && window.AA.lenis.start();
-    setTimeout(() => { drawer.hidden = true; scrim.hidden = true; }, reduce ? 0 : 380);
-    openIdx = -1; if (opener && opener.focus && !silent) opener.focus();
-  }
-  $("#d-close").addEventListener("click", () => go("projects"));
-  scrim.addEventListener("click", () => go("projects"));
-  $("#d-prev").addEventListener("click", () => go("p/" + P[(openIdx + P.length - 1) % P.length].slug));
-  $("#d-next").addEventListener("click", () => go("p/" + P[(openIdx + 1) % P.length].slug));
-  drawer.addEventListener("keydown", (e) => {
-    if (e.key !== "Tab") return;
-    const f = $$("a[href], button", drawer).filter((x) => !x.disabled && x.offsetParent !== null); if (!f.length) return;
-    const a = f[0], z = f[f.length - 1];
-    if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); }
-  });
-
   /* ---------- routing: #p/slug opens a project, other hashes are sections ---------- */
-  function go(hash) { location.hash = hash; }
-  function route() {
-    const hsh = decodeURIComponent(location.hash.slice(1));
-    const slug = hsh.startsWith("p/") ? hsh.slice(2) : P.some((p) => p.slug === hsh) ? hsh : null;
-    if (slug) openProject(slug); else closeProject();
-  }
-  window.addEventListener("hashchange", route);
+  // projects open as their own case-study page; everything else is a section of this page
+  function go(hash) { if (hash.startsWith("p/")) location.href = "project.html?p=" + hash.slice(2); else location.hash = hash; }
+  (function legacy() { const m = decodeURIComponent(location.hash.slice(1)).match(/^(?:p\/)?([\w-]+)$/); if (m && P.some((p) => p.slug === m[1])) location.replace("project.html?p=" + m[1]); })();
 
   /* ---------- active section in the rail, reveal on scroll ---------- */
   const links = $$("#rail-nav a");
@@ -200,8 +150,7 @@
     const typing = /^(INPUT|TEXTAREA|SELECT)$/.test((e.target.tagName || ""));
     if ((e.key === "k" || e.key === "K") && (e.ctrlKey || e.metaKey)) { e.preventDefault(); pal.hidden ? openPal() : closePal(); }
     else if (e.key === "/" && !typing && pal.hidden) { e.preventDefault(); openPal(); }
-    else if (e.key === "Escape") { if (!pal.hidden) closePal(); else if (!drawer.hidden) go("projects"); }
+    else if (e.key === "Escape") { if (!pal.hidden) closePal(); }
   });
 
-  route();
 })();

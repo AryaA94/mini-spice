@@ -430,10 +430,10 @@ export function buildBench(o) {
     mm.add(lcd);
     const dial = cyl(22, 5, M.dark, 0, 38, 20);
     mm.add(dial);
-    mm.position.set(-385, Y, frontZ - 10);
+    mm.position.set(-425, Y, zc + 125);
     mm.rotation.y = 0.35;
     g.add(mm);
-    shadow(-385, frontZ - 10, 150, 230);
+    shadow(-425, zc + 125, 150, 230);
     for (const [col, dx] of [[0xc23b32, -14], [0x1b1b1d, 14]]) {
       const pts = [new THREE.Vector3(dx, 38, 70), new THREE.Vector3(dx * 2, 30, 120), new THREE.Vector3(dx * 4 + 40, 4, 160), new THREE.Vector3(dx * 3 + 120, 4, 120)];
       const lead = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, 2.2, 8, false), new THREE.MeshStandardMaterial({ color: col, roughness: 0.5 }));
