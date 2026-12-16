@@ -48,7 +48,7 @@ let renderer;
 try {
   renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
 } catch (e) {
-  location.replace("work.html" + location.hash);
+  location.replace("index.html" + location.hash);
   throw e;
 }
 // resolution adapts to the device: start a bit low on phones, then step up or
@@ -1745,7 +1745,7 @@ addEventListener("hashchange", () => route());
   $("#tagline").textContent = PROFILE.role || "";
   const links = (PROFILE.links || []).map((l) => `<a href="${esc(safeUrl(l.href))}" ${/^mailto:/.test(l.href) ? "" : 'target="_blank" rel="noopener noreferrer"'}>${esc(l.label)}</a>`);
   if (PROFILE.email) links.unshift(`<a href="#/contact">Email</a>`);
-  links.push(`<a class="primary" href="work.html">See all projects</a>`);
+  links.push(`<a class="primary" href="index.html#projects">See all projects</a>`);
   $("#links").innerHTML = links.join("");
   $("#name").textContent = PROFILE.name || "Arya Ananda";
 

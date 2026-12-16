@@ -84,3 +84,11 @@ dropped if frames are slow, and the level that worked is remembered.
 - Phones get a lighter version (coarser height map, smaller shadow map, lower resolution).
   With `prefers-reduced-motion`, or after the first visit, the intro is
   skipped; "Machine it again" replays it.
+
+## Current layout (Dec 2026)
+
+- `index.html` + `site.css` + `site.js` + `lab.js`: the main page (hero scope, projects, Lab, about, contact, Ctrl+K menu). Content comes from `projects.js`.
+- `board.html` + `board.css` + `js/`: the optional 3D circuit board.
+- `work.html` just redirects to `index.html#projects`.
+- `theme.js` applies the saved light/dark choice before first paint.
+- `vercel.json`: static site, security headers only. Import the repo in Vercel with no build step.

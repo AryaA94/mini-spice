@@ -2,97 +2,185 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; base-uri 'none'; form-action 'none'">
-  <meta name="referrer" content="strict-origin-when-cross-origin">
-  <title>Arya Ananda</title>
-  <meta name="description" content="Arya Ananda — Electrical Engineering at Western. Hardware and software projects, on a circuit board you can explore.">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Arya Ananda · Electrical Engineering</title>
+  <meta name="description" content="Arya Ananda, Electrical Engineering at Western. Hardware and software projects, plus a lab where you can try some of them.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="board.css">
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script src="theme.js"></script>
+  <link rel="stylesheet" href="site.css">
 </head>
-<body class="phase-intro">
-  <canvas id="scene" aria-hidden="true"></canvas>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
 
-  <header class="top">
-    <div class="who">
-      <span class="mono-mark" aria-hidden="true">AA</span>
-      <div class="who-text">
-        <h1 id="name">Arya Ananda</h1>
-        <p id="tagline"></p>
+  <aside class="rail" aria-label="Site">
+    <a class="brand" href="#top" aria-label="Arya Ananda, top of page"><span class="mark">AA</span><span class="brand-name">Arya Ananda</span></a>
+    <nav class="rail-nav" id="rail-nav" aria-label="Sections">
+      <a href="#projects" data-s="projects"><i>01</i>Projects</a>
+      <a href="#lab" data-s="lab"><i>02</i>Lab</a>
+      <a href="#about" data-s="about"><i>03</i>About</a>
+      <a href="#contact" data-s="contact"><i>04</i>Contact</a>
+    </nav>
+    <div class="rail-foot">
+      <button class="kbd-btn" id="open-palette" type="button" aria-label="Open command menu"><span>Jump to…</span><kbd>Ctrl K</kbd></button>
+      <div class="rail-row">
+        <a class="ghost" href="board.html">3D board ↗</a>
+        <button class="icon-btn" id="theme" type="button" aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/></svg></button>
       </div>
     </div>
-    <nav class="links" id="links" aria-label="Links"></nav>
-  </header>
-
-  <!-- machining intro -->
-  <section class="intro-hud" id="intro-hud" aria-label="Machining intro">
-    <div class="gcode mono" aria-hidden="true">
-      <div class="gcode-head"><span id="op-name">LOADING</span><span id="op-tool"></span></div>
-      <ol class="gcode-lines" id="gcode-lines"></ol>
-      <div class="gcode-bar"><i id="gcode-progress"></i></div>
-    </div>
-    <div class="check mono">
-      <p class="check-title">Checked with <a href="https://aryaa94.github.io/G-Code/" target="_blank" rel="noopener noreferrer">gcode-sim</a>, a tool I wrote</p>
-      <p id="check-text"></p>
-      <a href="intro.nc" target="_blank" rel="noopener">View the G-code ↗</a>
-    </div>
-    <button class="skip" id="skip">Skip to my projects <span aria-hidden="true">→</span></button>
-  </section>
-
-  <!-- board UI -->
-  <div class="tooltip mono" id="tooltip" role="status" aria-live="polite"></div>
-  <!-- name tags floating over each project on the board -->
-  <div class="tags" id="tags" aria-label="Projects on the board"></div>
-  <div class="board-hint" id="board-hint" role="status"><span><span class="only-desk">Each part on this board is one of my projects. </span><b>Tap a tag to open it</b>, or</span> <a href="work.html">see them all as a list →</a><button id="hint-close" aria-label="Dismiss">✕</button></div>
-  <div class="power-hint mono" id="power-hint"><span class="dot"></span>Flip <b>SW1</b> to power the board</div>
-
-  <footer class="dock" id="dock">
-    <p class="dock-caption" id="dock-caption">A board I machined a home for: software on the left, hardware on the right. Click a part to open it.</p>
-    <div class="dock-row">
-      <nav class="legend mono" id="legend" aria-label="Projects"></nav>
-      <div class="dock-tools">
-        <div class="views mono" role="group" aria-label="View">
-          <button data-view="board" aria-pressed="true">Board</button>
-          <button data-view="xray" aria-pressed="false">X-ray</button>
-          <button data-view="schematic" aria-pressed="false">Schematic</button>
-        </div>
-        <button class="replay mono" id="replay" title="Replay the machining">↻ <span class="long">Machine it again</span><span class="short">Replay</span></button>
-      </div>
-    </div>
-    <p class="hint mono" id="drag-hint">Drag to look around · scroll to zoom</p>
-  </footer>
-
-  <!-- schematic view -->
-  <div class="schematic" id="schematic" hidden>
-    <div class="schematic-inner" id="schematic-svg"></div>
-  </div>
-
-  <!-- detail panel -->
-  <aside class="panel" id="panel" role="dialog" aria-modal="false" aria-labelledby="panel-title" hidden>
-    <div class="panel-bar mono">
-      <button id="panel-close">← Back to the board <kbd>Esc</kbd></button>
-      <div class="panel-nav">
-        <button id="panel-prev" aria-label="Previous">↑</button>
-        <button id="panel-next" aria-label="Next">↓</button>
-      </div>
-    </div>
-    <div class="panel-body" id="panel-body"></div>
   </aside>
 
-  <!-- About: the camera dives into the board's OLED and this is its screen -->
-  <section class="oled" id="oled" role="dialog" aria-modal="true" aria-labelledby="oled-hi" hidden>
-    <div class="oled-bar mono">
-      <span>DS1 · SSD1306 OLED · 128×64</span>
-      <button id="oled-close">← Back to the board <kbd>Esc</kbd></button>
+  <main id="main">
+    <section class="hero" id="top">
+      <p class="eyebrow mono"><span class="dot"></span>Electrical Engineering · Western University</p>
+      <h1 class="name"><span>Arya</span> <span class="acc">Ananda</span></h1>
+      <p class="lede" id="lede"></p>
+      <div class="cta">
+        <a class="btn primary" href="#projects">View projects</a>
+        <a class="btn" href="#lab">Open the lab</a>
+        <a class="btn ghost-btn" href="#contact">Get in touch</a>
+      </div>
+
+      <div class="scope card" id="scope-card" aria-label="Interactive oscilloscope. Move the pointer to change the signal, click to change its shape.">
+        <div class="scope-head mono"><span>CH1</span><span id="scope-shape">SINE</span><span id="scope-read"></span></div>
+        <canvas id="scope" aria-hidden="true"></canvas>
+        <div class="scope-foot mono"><span>Move to tune · click to change shape</span><span>demo signal</span></div>
+      </div>
+
+      <dl class="facts" id="facts"></dl>
+    </section>
+
+    <section class="block" id="projects" aria-labelledby="h-projects">
+      <header class="block-head">
+        <p class="kicker mono">01 · Projects</p>
+        <h2 id="h-projects">Things I've built</h2>
+        <div class="filters" role="group" aria-label="Filter projects" id="filters">
+          <button type="button" data-f="all" aria-pressed="true">All</button>
+          <button type="button" data-f="hardware" aria-pressed="false">Hardware</button>
+          <button type="button" data-f="software" aria-pressed="false">Software</button>
+        </div>
+      </header>
+      <div class="grid" id="grid"></div>
+    </section>
+
+    <section class="block" id="lab" aria-labelledby="h-lab">
+      <header class="block-head">
+        <p class="kicker mono">02 · Lab</p>
+        <h2 id="h-lab">Try it yourself</h2>
+        <p class="sub">Small working tools in the spirit of my projects. They run in your browser.</p>
+      </header>
+      <div class="lab card">
+        <div class="tabs" role="tablist" aria-label="Lab tools">
+          <button role="tab" id="tab-path" aria-controls="pane-path" aria-selected="true" type="button">Toolpath viewer</button>
+          <button role="tab" id="tab-rc" aria-controls="pane-rc" aria-selected="false" type="button" tabindex="-1">RC filter</button>
+          <button role="tab" id="tab-cube" aria-controls="pane-cube" aria-selected="false" type="button" tabindex="-1">LED cube designer</button>
+        </div>
+
+        <div class="pane" id="pane-path" role="tabpanel" aria-labelledby="tab-path">
+          <p class="note">Paste G-code or pick an example. It draws the path and estimates the run time, like a tiny version of <a href="https://aryaa94.github.io/G-Code/" target="_blank" rel="noopener noreferrer">gcode-sim</a>, which checks far more. Understands G0, G1, G2, G3 in G90 absolute mode.</p>
+          <div class="split">
+            <div class="col">
+              <div class="row">
+                <label class="mono" for="path-ex">Example</label>
+                <select id="path-ex"></select>
+              </div>
+              <textarea id="path-src" class="code mono" spellcheck="false" rows="13" aria-label="G-code"></textarea>
+              <p class="warn mono" id="path-warn" role="status"></p>
+            </div>
+            <div class="col">
+              <canvas id="path-cv" class="plot" aria-label="Toolpath preview"></canvas>
+              <div class="row"><input type="range" id="path-scrub" min="0" max="1000" value="1000" aria-label="Scrub along the path"><button type="button" class="btn small" id="path-play">Play</button></div>
+              <dl class="stats mono" id="path-stats"></dl>
+            </div>
+          </div>
+        </div>
+
+        <div class="pane" id="pane-rc" role="tabpanel" aria-labelledby="tab-rc" hidden>
+          <p class="note">A first-order RC filter. Drag the sliders and watch the cutoff move along the frequency response and the step response change shape.</p>
+          <div class="split">
+            <div class="col">
+              <div class="seg" role="group" aria-label="Filter type"><button type="button" id="rc-lp" aria-pressed="true">Low-pass</button><button type="button" id="rc-hp" aria-pressed="false">High-pass</button></div>
+              <label class="slider mono">R <output id="rc-r-o"></output><input type="range" id="rc-r" min="0" max="1000" value="500"></label>
+              <label class="slider mono">C <output id="rc-c-o"></output><input type="range" id="rc-c" min="0" max="1000" value="500"></label>
+              <dl class="stats mono" id="rc-stats"></dl>
+            </div>
+            <div class="col">
+              <canvas id="rc-bode" class="plot" aria-label="Frequency response"></canvas>
+              <canvas id="rc-step" class="plot short" aria-label="Step response"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="pane" id="pane-cube" role="tabpanel" aria-labelledby="tab-cube" hidden>
+          <p class="note">Design a pattern for a 3×3×3 LED cube like mine. Click LEDs to toggle them, add frames, play the animation, then copy it as a C array.</p>
+          <div class="split">
+            <div class="col">
+              <div class="layers" id="cube-layers"></div>
+              <div class="row wrap">
+                <button type="button" class="btn small" id="cube-add">Add frame</button>
+                <button type="button" class="btn small" id="cube-dup">Duplicate</button>
+                <button type="button" class="btn small" id="cube-del">Delete</button>
+                <button type="button" class="btn small" id="cube-clear">Clear</button>
+              </div>
+              <div class="frames" id="cube-frames" role="listbox" aria-label="Frames"></div>
+            </div>
+            <div class="col">
+              <canvas id="cube-cv" class="plot sq" aria-label="Cube preview"></canvas>
+              <div class="row wrap">
+                <button type="button" class="btn small primary" id="cube-play">Play</button>
+                <label class="mono inl">Speed <input type="range" id="cube-speed" min="1" max="10" value="4"></label>
+                <button type="button" class="btn small" id="cube-copy">Copy C array</button>
+              </div>
+              <pre class="code mono out" id="cube-out" tabindex="0" aria-label="Exported C array"></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="block" id="about" aria-labelledby="h-about">
+      <header class="block-head"><p class="kicker mono">03 · About</p><h2 id="h-about">A bit about me</h2></header>
+      <div class="about">
+        <p class="about-lead" id="about-lead"></p>
+        <div class="about-body" id="about-body"></div>
+        <div class="now card"><h3 class="mono">Right now</h3><ul id="now-list"></ul></div>
+      </div>
+    </section>
+
+    <section class="block" id="contact" aria-labelledby="h-contact">
+      <header class="block-head"><p class="kicker mono">04 · Contact</p><h2 id="h-contact">Say hello</h2><p class="sub">I'm open to co-op and internship roles. Email is the fastest way to reach me.</p></header>
+      <div class="contact card">
+        <p class="email mono" id="email"></p>
+        <div class="row wrap" id="contact-actions"></div>
+      </div>
+    </section>
+
+    <footer class="foot mono"><span>© 2026 Arya Ananda</span><span>London, Ontario</span></footer>
+  </main>
+
+  <!-- project detail -->
+  <div class="scrim" id="scrim" hidden></div>
+  <aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="d-title" hidden>
+    <div class="drawer-bar"><button type="button" id="d-close" class="btn small">← Back <kbd>Esc</kbd></button><div class="row"><button type="button" class="icon-btn" id="d-prev" aria-label="Previous project">↑</button><button type="button" class="icon-btn" id="d-next" aria-label="Next project">↓</button></div></div>
+    <div class="drawer-body" id="d-body"></div>
+  </aside>
+
+  <!-- command palette -->
+  <div class="palette-wrap" id="palette" hidden>
+    <div class="palette" role="dialog" aria-modal="true" aria-label="Command menu">
+      <input id="pal-q" type="text" placeholder="Search projects, sections, actions…" autocomplete="off" spellcheck="false" aria-label="Search" role="combobox" aria-expanded="true" aria-controls="pal-list">
+      <ul id="pal-list" role="listbox"></ul>
+      <p class="pal-foot mono"><span>↑↓ move</span><span>↵ open</span><span>Esc close</span></p>
     </div>
-    <div class="oled-body" id="oled-body"></div>
-  </section>
+  </div>
 
-  <noscript><p class="noscript">This page needs JavaScript for the 3D board. <a href="work.html">See the project list instead.</a></p></noscript>
+  <div class="toast mono" id="toast" role="status" aria-live="polite"></div>
 
+  <noscript><p class="noscript">This page needs JavaScript. The code is at <a href="https://github.com/AryaA94">github.com/AryaA94</a>.</p></noscript>
   <script src="projects.js"></script>
-  <script type="module" src="js/board.js"></script>
+  <script src="site.js"></script>
+  <script src="lab.js"></script>
 </body>
 </html>
