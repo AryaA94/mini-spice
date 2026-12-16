@@ -41,7 +41,6 @@
   $("#lede").textContent = F.intro || "";
   const now = (F.about && F.about.now) || [];
   $("#status").textContent = (now.find((t) => /open to/i.test(t)) || "").replace(/^./, (m) => m.toUpperCase());
-  $("#building").textContent = P.filter((p) => /in progress/i.test(p.status || "")).map((p) => p.title).join(" · ");
   const lk = (n) => ((F.links || []).find((l) => l.label === n) || {}).href;
   for (const [id, n] of [["#gh", "GitHub"], ["#li", "LinkedIn"]]) { const a = $(id), u = lk(n); if (u) { a.href = u; a.target = "_blank"; a.rel = "noopener noreferrer"; } else a.remove(); }
 

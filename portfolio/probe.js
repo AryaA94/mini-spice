@@ -3,7 +3,7 @@
 (() => {
   "use strict";
   const cv = document.getElementById("probe-cv"); if (!cv) return;
-  const box = document.getElementById("probe"), read = document.getElementById("probe-read");
+  const hero = document.getElementById("top"), box = document.getElementById("probe"), read = document.getElementById("probe-read");
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const ctx = cv.getContext("2d");
   const dim = document.createElement("canvas"), bright = document.createElement("canvas"), mask = document.createElement("canvas"), tmp = document.createElement("canvas");
@@ -13,9 +13,9 @@
   function rng(seed) { return () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296); }
 
   function build() {
-    const r = rng(11), N = 20; g = W / N;
+    const r = rng(11); g = Math.max(36, Math.round(W / 26)); const N = Math.round(W / g), Mr = Math.round(H / g);
     const P = (c, rw) => [c * g, rw * g];
-    const ics = [{ c: 3, r: 3, w: 4, h: 3, ref: "U1" }, { c: 12, r: 2, w: 5, h: 4, ref: "U2" }, { c: 8, r: 12, w: 5, h: 4, ref: "U3" }];
+    const ics = [{ c: Math.round(N * .06), r: Math.round(Mr * .14), w: 4, h: 3, ref: "U1" }, { c: Math.round(N * .5), r: Math.round(Mr * .08), w: 5, h: 4, ref: "U2" }, { c: Math.round(N * .3), r: Math.round(Mr * .56), w: 5, h: 4, ref: "U3" }, { c: Math.round(N * .78), r: Math.round(Mr * .5), w: 4, h: 4, ref: "U4" }];
     const traces = [], pads = [], labels = [];
     const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
     const inIC = (c, rw) => ics.some((i) => c > i.c - .5 && c < i.c + i.w + .5 && rw > i.r - .5 && rw < i.r + i.h + .5);
@@ -28,10 +28,10 @@
         const segs = 3 + Math.floor(r() * 4);
         for (let s = 0; s < segs; s++) {
           const len = 1 + Math.floor(r() * 4);
-          for (let k = 0; k < len; k++) { const nc = c + d[0], nr = rw + d[1]; if (nc < .5 || nc > N - .5 || nr < .5 || nr > N - .5 || inIC(nc, nr)) break; c = nc; rw = nr; }
+          for (let k = 0; k < len; k++) { const nc = c + d[0], nr = rw + d[1]; if (nc < .5 || nc > N - .5 || nr < .5 || nr > Mr - .5 || inIC(nc, nr)) break; c = nc; rw = nr; }
           pts.push(P(c, rw));
           const opts = d[0] ? [[0, 1], [0, -1]] : [[1, 0], [-1, 0]]; d = r() < .25 ? d : opts[Math.floor(r() * 2)];
-          if (r() < .3) { const dg = [d[0] || (r() < .5 ? 1 : -1), d[1] || (r() < .5 ? 1 : -1)]; for (let k = 0; k < 2; k++) { const nc = c + dg[0], nr = rw + dg[1]; if (nc < .5 || nc > N - .5 || nr < .5 || nr > N - .5 || inIC(nc, nr)) break; c = nc; rw = nr; } pts.push(P(c, rw)); }
+          if (r() < .3) { const dg = [d[0] || (r() < .5 ? 1 : -1), d[1] || (r() < .5 ? 1 : -1)]; for (let k = 0; k < 2; k++) { const nc = c + dg[0], nr = rw + dg[1]; if (nc < .5 || nc > N - .5 || nr < .5 || nr > Mr - .5 || inIC(nc, nr)) break; c = nc; rw = nr; } pts.push(P(c, rw)); }
         }
         if (pts.length > 2) { traces.push(pts); pads.push(pts[pts.length - 1]); }
       });
@@ -68,9 +68,9 @@
   }
 
   function size() {
-    dpr = Math.min(1.5, devicePixelRatio || 1); W = Math.round(box.clientWidth); H = W; if (!W) return;
+    dpr = Math.min(1.5, devicePixelRatio || 1); W = Math.round(box.clientWidth); H = Math.round(box.clientHeight); if (!W) return;
     for (const c of [cv, mask, tmp]) { c.width = W * dpr; c.height = H * dpr; }
-    cv.style.height = H + "px"; build(); if (!ptr.on) { ptr.x = ptr.tx = W * .5; ptr.y = ptr.ty = H * .45; }
+    build(); if (!ptr.on) { ptr.x = ptr.tx = W * .5; ptr.y = ptr.ty = H * .4; }
     draw(0);
   }
 
@@ -81,12 +81,12 @@
     if (!ptr.on) { ptr.tx = W * (.5 + .32 * Math.sin(t * .45)); ptr.ty = H * (.5 + .3 * Math.sin(t * .31 + 1)); }
     ptr.x += (ptr.tx - ptr.x) * Math.min(1, dt * 9 || 1); ptr.y += (ptr.ty - ptr.y) * Math.min(1, dt * 9 || 1);
     const mc = mask.getContext("2d"); mc.setTransform(dpr, 0, 0, dpr, 0, 0); mc.clearRect(0, 0, W, H);
-    const R = W * .24, gr = mc.createRadialGradient(ptr.x, ptr.y, 0, ptr.x, ptr.y, R); gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(.55, "rgba(255,255,255,.7)"); gr.addColorStop(1, "rgba(255,255,255,0)");
+    const R = Math.min(W, H) * .32, gr = mc.createRadialGradient(ptr.x, ptr.y, 0, ptr.x, ptr.y, R); gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(.55, "rgba(255,255,255,.7)"); gr.addColorStop(1, "rgba(255,255,255,0)");
     mc.fillStyle = gr; mc.fillRect(ptr.x - R, ptr.y - R, R * 2, R * 2);
     for (let i = ripples.length - 1; i >= 0; i--) {
       const rp = ripples[i]; rp.r += dt * W * .75; const a = Math.max(0, 1 - rp.r / (W * .9));
       if (a <= 0) { ripples.splice(i, 1); continue; }
-      mc.strokeStyle = "rgba(255,255,255," + a + ")"; mc.lineWidth = W * .07; mc.shadowColor = "#fff"; mc.shadowBlur = 14; mc.beginPath(); mc.arc(rp.x, rp.y, rp.r, 0, 6.2832); mc.stroke(); mc.shadowBlur = 0;
+      mc.strokeStyle = "rgba(255,255,255," + a + ")"; mc.lineWidth = 60; mc.shadowColor = "#fff"; mc.shadowBlur = 14; mc.beginPath(); mc.arc(rp.x, rp.y, rp.r, 0, 6.2832); mc.stroke(); mc.shadowBlur = 0;
     }
     const tc = tmp.getContext("2d"); tc.setTransform(1, 0, 0, 1, 0, 0); tc.globalCompositeOperation = "source-over"; tc.clearRect(0, 0, tmp.width, tmp.height);
     tc.drawImage(bright, 0, 0); tc.globalCompositeOperation = "destination-in"; tc.drawImage(mask, 0, 0);
@@ -105,9 +105,9 @@
   function start() { if (run || reduce || document.hidden) return; run = true; last = performance.now(); requestAnimationFrame(frame); }
   const stop = () => { run = false; };
   const pos = (e) => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
-  box.addEventListener("pointermove", (e) => { const [x, y] = pos(e); ptr.tx = x; ptr.ty = y; ptr.on = true; if (reduce) draw(.016); });
-  box.addEventListener("pointerleave", () => { ptr.on = false; });
-  box.addEventListener("pointerdown", (e) => { const [x, y] = pos(e); ripples.push({ x, y, r: 0 }); ptr.tx = x; ptr.ty = y; ptr.on = true; if (reduce) draw(.016); });
+  hero.addEventListener("pointermove", (e) => { const [x, y] = pos(e); ptr.tx = x; ptr.ty = y; ptr.on = true; if (reduce) draw(.016); });
+  hero.addEventListener("pointerleave", () => { ptr.on = false; });
+  hero.addEventListener("pointerdown", (e) => { const [x, y] = pos(e); ripples.push({ x, y, r: 0 }); ptr.tx = x; ptr.ty = y; ptr.on = true; if (reduce) draw(.016); });
   window.addEventListener("resize", size);
   document.addEventListener("visibilitychange", () => (document.hidden ? stop() : start()));
   if ("IntersectionObserver" in window) new IntersectionObserver((es) => (es[0].isIntersecting ? start() : stop())).observe(box); else start();

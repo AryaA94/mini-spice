@@ -28,38 +28,32 @@
     </div>
   </aside>
 
+  <section class="hero" id="top">
+    <div class="probe" id="probe" aria-hidden="true">
+      <canvas id="probe-cv"></canvas>
+      <div class="probe-hud mono"><span>PROBE</span><span id="probe-read">X 000  Y 000</span></div>
+    </div>
+    <div class="hero-copy">
+      <p class="eyebrow mono">Electrical Engineering · Western University</p>
+      <h1 class="name"><span>Arya</span> <span class="acc">Ananda</span></h1>
+      <p class="lede" id="lede"></p>
+      <p class="open mono"><span class="dot"></span><span id="status"></span></p>
+      <div class="cta">
+        <a class="btn primary" href="#projects">View projects</a>
+        <a class="btn" href="#lab">Open the lab</a>
+        <a class="textlink" id="gh" href="#contact">GitHub</a>
+        <a class="textlink" id="li" href="#contact">LinkedIn</a>
+      </div>
+    </div>
+    <p class="pcb-hint mono">Sweep to probe the copper · click to send a pulse</p>
+    <a class="enter3d" href="board.html">
+      <span class="e3-tag mono">3D</span>
+      <span class="e3-text"><strong>Enter the 3D workbench</strong><small>Watch a plate get machined from my G-code, then explore my projects on the board it holds.</small></span>
+      <span class="e3-go" aria-hidden="true">→</span>
+    </a>
+  </section>
+
   <main id="main">
-    <section class="hero" id="top">
-      <div class="hero-copy">
-        <p class="eyebrow mono"><span class="dot"></span>Electrical Engineering · Western University</p>
-        <h1 class="name"><span>Arya</span><span class="acc">Ananda</span></h1>
-        <p class="lede" id="lede"></p>
-        <p class="status mono"><b>STATUS</b><span id="status"></span></p>
-        <div class="cta">
-          <a class="btn primary" href="#projects">View projects</a>
-          <a class="btn" href="#lab">Open the lab</a>
-          <a class="textlink" id="gh" href="#contact">GitHub</a>
-          <a class="textlink" id="li" href="#contact">LinkedIn</a>
-        </div>
-        <dl class="meta">
-          <div><dt class="mono">Studying</dt><dd>Electrical Engineering at Western</dd></div>
-          <div><dt class="mono">Based in</dt><dd>London, Ontario</dd></div>
-          <div><dt class="mono">Building</dt><dd id="building"></dd></div>
-        </dl>
-      </div>
-      <div class="hero-board">
-        <div class="probe" id="probe" aria-hidden="true">
-          <canvas id="probe-cv"></canvas>
-          <div class="probe-hud mono"><span>PROBE</span><span id="probe-read">X 000  Y 000</span></div>
-        </div>
-        <p class="pcb-hint mono">Sweep to probe the copper · click to send a pulse</p>
-        <a class="enter3d" href="board.html">
-          <span class="e3-tag mono">3D</span>
-          <span class="e3-text"><strong>Enter the 3D workbench</strong><small>Watch a plate get machined from my G-code, then explore my projects on the board it holds.</small></span>
-          <span class="e3-go" aria-hidden="true">→</span>
-        </a>
-      </div>
-    </section>
 
     <section class="block" id="projects" aria-labelledby="h-projects">
       <header class="block-head">
