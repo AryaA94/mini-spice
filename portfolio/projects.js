@@ -278,6 +278,13 @@ window.PROFILE = {
   mascot: "",
   intro:
     "Electrical engineering student at Western. I build hardware that senses things and software that makes sense of it. This is everything I've made so far.",
+  nowRunning: [
+    { label: "CNC tool-wear monitor", detail: "Phase 2: training an on-device model", slug: "cnc-tool-wear" },
+    { label: "E-paper desk display", detail: "In progress since Sep 2026", slug: "epaper-display" },
+    { label: "Electrical Engineering", detail: "Studying at Western University" },
+    { label: "Co-op and internship search", detail: "Open to roles", open: true }
+  ],
+  photo: "",
   log: [
     { title: "Electrical Engineering", org: "Western University", dates: "[Start year] to present", body: "Studying electrical engineering. Outside class I build hardware and the software around it." },
     { title: "CNC programming co-op", org: "[Company name]", dates: "[Dates]", body: "Wrote G-code for CNC mills every day. That turned into gcode-sim, and then the CNC tool-wear monitor." },

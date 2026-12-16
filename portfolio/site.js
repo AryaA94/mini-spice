@@ -51,15 +51,21 @@
     lead.append(m ? h("em", {}, m[1]) : document.createTextNode(s.replace(/<[^>]+>/g, "")));
   });
   for (const t of (F.about && F.about.paragraphs) || []) $("#about-body").append(h("p", {}, t));
-  for (const t of (F.about && F.about.now) || []) $("#now-list").append(h("li", {}, t));
+  // portrait slot: shows PROFILE.photo if set, otherwise a quiet placeholder
+  $("#portrait").append(F.photo ? h("img", { src: F.photo, alt: "Portrait of " + (F.name || "me"), loading: "lazy" }) : h("div", { class: "pt-ph mono" }, h("b", {}, "AA"), h("span", {}, "[Add a photo: set PROFILE.photo in projects.js]")));
+  const building = P.filter((p) => /in progress/i.test(p.status || "")).map((p) => p.title).join(", ");
+  for (const [k, v] of [["Part", F.name], ["Package", F.role], ["Location", F.location], ["Focus", "Hardware, and the software around it"], ["Building", building], ["Status", ((F.about && F.about.now) || []).find((t) => /open to/i.test(t))]]) if (v) $("#sc-rows").append(h("div", {}, h("dt", { class: "mono" }, k), h("dd", {}, v)));
+  for (const n of F.nowRunning || []) {
+    const li = h(n.slug ? "button" : "div", { class: "proc" + (n.open ? " open" : ""), type: n.slug ? "button" : null }, h("span", { class: "led" }), h("span", { class: "pt" }, h("b", {}, n.label), h("small", {}, n.detail)), n.slug ? h("span", { class: "go" }, "→") : null);
+    if (n.slug) li.addEventListener("click", () => go("p/" + n.slug));
+    $("#now-list").append(h("li", {}, li));
+  }
 
   const email = F.email || "";
   $("#email").textContent = email;
   const gmail = "https://mail.google.com/mail/?view=cm&fs=1&to=" + encodeURIComponent(email);
   $("#contact-actions").append(
     h("a", { class: "btn primary", href: gmail }, "Open in Gmail"),
-    h("a", { class: "btn", href: "mailto:" + email }, "Mail app"),
-    h("button", { class: "btn", type: "button", onclick: () => copy(email, "Email copied") }, "Copy email"),
     ...(F.links || []).map((l) => h("a", { class: "btn ghost-btn", href: l.href }, l.label + " ↗"))
   );
 
@@ -101,19 +107,20 @@
     const i = P.findIndex((p) => p.slug === slug); if (i < 0) return closeProject(true);
     const p = P[i]; openIdx = i; let n = 0;
     const at = () => ({ style: "--i:" + n++ });
-    dbody.replaceChildren(
+    dbody.replaceChildren(...[
       h("p", { class: "d-ref mono", ...at() }, ref(i) + " · " + p.type + " · " + (p.dates || p.year || "") + (p.status ? " · " + p.status : "")),
       h("h2", { id: "d-title", ...at() }, p.title),
       h("p", { class: "d-tag", ...at() }, p.tagline || ""),
       (p.tags || []).length ? h("div", { class: "chips", ...at() }, p.tags.map((t) => h("span", { class: "chip" }, t))) : null,
       p.cover ? h("img", { class: "d-cover", src: p.cover, alt: p.title + " photo", ...at() }) : null,
       h("p", { class: "d-summary", ...at() }, p.summary || ""),
+      (p.specs || []).length ? h("dl", { class: "facts2", ...at() }, p.specs.map(([k, v]) => h("div", {}, h("dt", { class: "mono" }, k), h("dd", {}, v)))) : null,
       (p.sections || []).map((s) => h("div", { class: "d-sec", ...at() }, h("h3", {}, s.heading), h("p", {}, s.body))),
-      (p.specs || []).length ? h("div", { class: "sheet", ...at() }, h("table", {}, h("tbody", {}, p.specs.map(([k, v]) => h("tr", {}, h("th", {}, k), h("td", {}, v)))))) : null,
       (p.gallery || []).map((g) => h("div", { class: "ph", ...at() }, g.placeholder || "[Photo]")),
       (p.links || []).length ? h("div", { class: "row wrap", ...at() }, p.links.map((l, j) => h("a", { class: "btn" + (j === 0 ? " primary" : ""), href: l.href }, l.label + " ↗"))) : null,
+      h("button", { type: "button", class: "next-proj", ...at(), onclick: () => go("p/" + P[(i + 1) % P.length].slug) }, h("small", { class: "mono" }, "Next project"), h("strong", {}, P[(i + 1) % P.length].title), h("span", {}, "→")),
       (p.todo || []).length ? h("div", { class: "todo", ...at() }, h("h3", {}, "Still to add"), h("ul", {}, p.todo.map((t) => h("li", {}, t)))) : null
-    );
+    ].flat().filter(Boolean));
     if (drawer.hidden) {
       opener = document.activeElement; drawer.hidden = false; scrim.hidden = false;
       document.body.style.overflow = "hidden"; window.AA.lenis && window.AA.lenis.stop();
@@ -168,7 +175,6 @@
     { label: "Lab: RC filter", hint: "Lab", run: () => AA.openTab && AA.openTab("rc") },
     { label: "Lab: LED cube designer", hint: "Lab", run: () => AA.openTab && AA.openTab("cube") },
     { label: "3D workbench", hint: "Page", run: () => { location.href = "board.html"; } },
-    { label: "Copy email", hint: "Action", run: () => copy(email, "Email copied") },
     ...(F.links || []).map((l) => ({ label: l.label, hint: "Link", run: () => window.open(safe(l.href), "_blank", "noopener,noreferrer") })),
   ];
   function renderPal() {

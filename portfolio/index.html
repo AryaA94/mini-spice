@@ -177,14 +177,24 @@
     <section class="block" id="about" aria-labelledby="h-about">
       <header class="block-head"><p class="kicker mono">04 · About</p><h2 id="h-about">A bit about me</h2></header>
       <div class="about">
-        <p class="about-lead" id="about-lead"></p>
-        <div class="about-body" id="about-body"></div>
-        <div class="now card"><h3 class="mono">Right now</h3><ul id="now-list"></ul></div>
+        <div class="about-main">
+          <p class="about-lead" id="about-lead"></p>
+          <div class="about-body" id="about-body"></div>
+        </div>
+        <aside class="sheetcard card" aria-label="Datasheet">
+          <figure class="portrait" id="portrait"></figure>
+          <div class="sc-head mono"><span>Datasheet</span><span>Rev 2026</span></div>
+          <dl class="sc-rows" id="sc-rows"></dl>
+        </aside>
+        <div class="running card">
+          <h3 class="mono"><span class="dot"></span>Now running</h3>
+          <ul id="now-list"></ul>
+        </div>
       </div>
     </section>
 
     <section class="block" id="contact" aria-labelledby="h-contact">
-      <header class="block-head"><p class="kicker mono">05 · Contact</p><h2 id="h-contact">Say hello</h2><p class="sub">I'm open to co-op and internship roles. Email is the fastest way to reach me.</p></header>
+      <header class="block-head"><p class="kicker mono">05 · Contact</p><h2 id="h-contact">Say hello</h2><p class="sub">If you are hiring for a co-op or internship, have a project that needs hardware and code, or just want to compare notes on CNC machines and circuits, send me a note. I read everything, and I would love to hear what you are building.</p></header>
       <div class="contact card">
         <p class="email mono" id="email"></p>
         <div class="row wrap" id="contact-actions"></div>
