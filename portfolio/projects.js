@@ -1,6 +1,6 @@
 // Content for the whole site. Edit the text here; no code changes needed.
 // Project fields: summary, specs [[label, value]], sections [{heading, body}], figures, results [{v, l}],
-// contribution {mine:[], team:[]}, links, todo. Sections only appear on a page when they have content.
+// contribution {mine:[], team:[]}, links, todo. featured:true projects show first; the rest sit under "Show more".
 window.PROFILE = {
   "name": "Arya Ananda",
   "role": "Electrical Engineering · Western University",
@@ -28,7 +28,7 @@ window.PROFILE = {
       "open": true
     }
   ],
-  "photo": "",
+  "photo": "img/arya.png",
   "log": [
     {
       "title": "Electrical Engineering",
@@ -185,7 +185,8 @@ window.PROJECTS = [
         "Solo build: the netlist parser, MNA stamping, the hand-written solver, all three analyses, the test suite and the WebAssembly build."
       ],
       "team": []
-    }
+    },
+    "featured": true
   },
   {
     "slug": "cnc-tool-wear",
@@ -273,7 +274,8 @@ window.PROJECTS = [
           ]
         ]
       }
-    ]
+    ],
+    "featured": true
   },
   {
     "slug": "led-matrix",
@@ -341,7 +343,8 @@ window.PROJECTS = [
         "src": "img/led-matrix.jpg",
         "caption": "The 3×3×3 LED cube built on perfboard."
       }
-    ]
+    ],
+    "featured": true
   },
   {
     "slug": "epaper-display",
@@ -438,7 +441,8 @@ window.PROJECTS = [
       "[Refresh rate and other measured data]"
     ],
     "links": [],
-    "accent": "#c9c4b6"
+    "accent": "#c9c4b6",
+    "featured": true
   },
   {
     "slug": "gcode-sim",
@@ -501,7 +505,240 @@ window.PROJECTS = [
         "href": "https://github.com/AryaA94/G-Code"
       }
     ],
-    "accent": "#d6b04a"
+    "accent": "#d6b04a",
+    "featured": true
+  },
+  {
+    "type": "hardware",
+    "year": 2026,
+    "role": "Personal project",
+    "onBoard": false,
+    "figures": [
+      {
+        "type": "image",
+        "src": "img/spi-waves.png",
+        "caption": "Waveforms of the SPI master in all four modes, drawn from a real Verilator VCD. Each panel sends 0xB4 on MOSI while the slave model sends 0x4D on MISO.",
+        "after": "approach"
+      }
+    ],
+    "results": [
+      {
+        "v": "11 of 11",
+        "l": "deliberately injected bugs were caught by the test suite, and the no-bug control run passed"
+      },
+      {
+        "v": "4",
+        "l": "SPI modes covered by the directed tests"
+      }
+    ],
+    "links": [
+      {
+        "label": "Source on GitHub",
+        "href": "https://github.com/AryaA94/spi-master-verif"
+      }
+    ],
+    "sections": [
+      {
+        "heading": "What it does",
+        "body": "The master sends a word MSB first and reports done exactly (2N+1) times CLK_DIV clocks after a start is accepted. A host side (start, tx_data, rx_data, busy, done) sits on one side and the SPI bus (cs_n, sclk, mosi, miso) on the other."
+      },
+      {
+        "heading": "How it was verified",
+        "body": "Directed tests run at several parameter sets in all four modes. Seeded constrained-random runs send 200 transfers each against a scoreboard. Protocol monitors and functional coverage check the bus, and mutation testing injects deliberate bugs to see whether the tests notice."
+      },
+      {
+        "heading": "Limits",
+        "body": "This is simulation only. Nothing has run on an FPGA or talked to a real SPI device."
+      }
+    ],
+    "specs": [
+      [
+        "Design",
+        "spi_master.sv, specified as rules R1 to R11"
+      ],
+      [
+        "SPI modes",
+        "All four, chosen at runtime by cpol and cpha"
+      ],
+      [
+        "Parameters",
+        "DATA_WIDTH (tested 8 and 16), CLK_DIV (tested 1 to 8)"
+      ],
+      [
+        "Simulators",
+        "Verilator and Icarus Verilog"
+      ],
+      [
+        "Testbench",
+        "cocotb (Python), directed and constrained-random"
+      ],
+      [
+        "Scope",
+        "Simulation only. Never run on an FPGA or a real SPI device"
+      ]
+    ],
+    "tags": [
+      "SystemVerilog",
+      "cocotb",
+      "Verilator",
+      "Icarus Verilog"
+    ],
+    "slug": "spi-master-verif",
+    "title": "SPI master and its verification",
+    "featured": true,
+    "status": "Simulation only",
+    "tagline": "A parameterized SPI master in SystemVerilog, verified with a Python (cocotb) testbench.",
+    "summary": "A parameterized SPI master in SystemVerilog, verified with a cocotb testbench on Verilator and Icarus Verilog: directed tests, seeded constrained-random tests with a scoreboard, protocol monitors, functional coverage and mutation testing, all run in GitHub Actions."
+  },
+  {
+    "type": "software",
+    "year": 2026,
+    "role": "Personal project",
+    "onBoard": false,
+    "figures": [],
+    "results": [
+      {
+        "v": "184",
+        "l": "Unity test functions in 9 suites, all passing (26 CTest entries in total)"
+      },
+      {
+        "v": "98%",
+        "l": "line coverage (736 of 747) and branch coverage (623 of 633) of the core library"
+      }
+    ],
+    "links": [
+      {
+        "label": "Source on GitHub",
+        "href": "https://github.com/AryaA94/can-isotp-c"
+      }
+    ],
+    "sections": [
+      {
+        "heading": "What it does",
+        "body": "The core library decodes and encodes signals in classic CAN frames. A host tool reads a SocketCAN log and a DBC subset and prints the decoded signals. A simulated UDS ECU answers service 0x22 (ReadDataByIdentifier) in-process, with the request and reply carried by the ISO-TP layer."
+      },
+      {
+        "heading": "How it was checked",
+        "body": "Decoding is checked against cantools and python-can on generated data, and the ISO-TP layer frame by frame against python-can-isotp. The library is fuzzed and run under AddressSanitizer and UndefinedBehaviorSanitizer."
+      },
+      {
+        "heading": "Limits",
+        "body": "All test data is synthetic. The code has not been run on any hardware. The README lists further limitations."
+      }
+    ],
+    "specs": [
+      [
+        "Language",
+        "C11, CMake 3.16+"
+      ],
+      [
+        "Signals",
+        "Intel and Motorola byte order, signed, factor and offset"
+      ],
+      [
+        "Transport",
+        "ISO-TP with flow control, classic CAN and CAN FD sizes (up to 64 bytes)"
+      ],
+      [
+        "Cross-checked against",
+        "cantools, python-can, python-can-isotp"
+      ],
+      [
+        "Also run under",
+        "Fuzzing, AddressSanitizer, UndefinedBehaviorSanitizer"
+      ],
+      [
+        "Test data",
+        "All synthetic. Nothing recorded from a real vehicle or bus"
+      ]
+    ],
+    "tags": [
+      "C11",
+      "CAN",
+      "ISO-TP",
+      "CMake",
+      "Fuzzing"
+    ],
+    "slug": "can-isotp-c",
+    "title": "CAN signal decoder and ISO-TP in C",
+    "featured": true,
+    "status": "Tested, not run on hardware",
+    "tagline": "An embedded-style C11 library for decoding CAN signals and moving data over ISO-TP.",
+    "summary": "A C11 library that decodes and encodes signals in classic CAN frames (Intel and Motorola byte order, signed values, factor and offset), plus a host tool that reads a SocketCAN log and a DBC subset. It also contains an ISO-TP transport with flow control and a simulated UDS ECU."
+  },
+  {
+    "type": "hardware",
+    "year": 2026,
+    "role": "Personal project",
+    "onBoard": false,
+    "figures": [
+      {
+        "type": "image",
+        "src": "img/rf-report.png",
+        "caption": "The fleet report the harness generates from a run of simulated amplifiers.",
+        "after": "results"
+      }
+    ],
+    "results": [
+      {
+        "v": "348",
+        "l": "tests: 184 unit, 144 integration and 20 in the RF suite"
+      }
+    ],
+    "links": [
+      {
+        "label": "Source on GitHub",
+        "href": "https://github.com/AryaA94/rf-test-harness"
+      }
+    ],
+    "sections": [
+      {
+        "heading": "What is simulated and what is real",
+        "body": "The instruments and the amplifiers are stand-ins: an amplifier model with gain ripple, compression, harmonics and noise, unit-to-unit variation, injected faults and cable loss. The software around them is the real work: the drivers, the measurement routines, limit checking with PASS, FAIL and ERROR outcomes, calibration of path loss, retry and error handling, the data log and the report."
+      },
+      {
+        "heading": "Testing it",
+        "body": "Tests inject dropped, late, garbled and truncated replies and device errors, to prove that link faults never turn into a wrong pass."
+      }
+    ],
+    "specs": [
+      [
+        "Language",
+        "Python"
+      ],
+      [
+        "Instruments",
+        "Simulated signal generator and spectrum analyzer, SCPI over TCP"
+      ],
+      [
+        "Drivers",
+        "PyVISA / pyvisa-py, as for real LAN instruments"
+      ],
+      [
+        "Measurements",
+        "Gain, flatness, P1dB search, harmonics with noise-floor check"
+      ],
+      [
+        "Results logged to",
+        "SQLite, with yield, Cp and Cpk statistics and an HTML report"
+      ],
+      [
+        "Scope",
+        "No real hardware was used. No result describes a real part"
+      ]
+    ],
+    "tags": [
+      "Python",
+      "SCPI",
+      "PyVISA",
+      "SQLite"
+    ],
+    "slug": "rf-test-harness",
+    "title": "RF amplifier test harness",
+    "featured": true,
+    "status": "Simulated instruments and devices",
+    "tagline": "Test automation for RF amplifiers, built so that a bad reading is never reported as a pass.",
+    "summary": "A Python test harness for RF amplifiers. The signal generator, spectrum analyzer and amplifiers are all simulated in software: the instruments are mock SCPI servers on local TCP sockets. The project is the test software itself: drivers, measurements, limit checking, data logging, statistics and reporting."
   },
   {
     "slug": "purple-plow",
@@ -567,6 +804,555 @@ window.PROJECTS = [
     "accent": "#8a5cd0"
   },
   {
+    "type": "software",
+    "year": 2026,
+    "role": "Personal project",
+    "onBoard": false,
+    "figures": [
+      {
+        "type": "image",
+        "src": "img/ieee14.png",
+        "caption": "The IEEE 14-bus single-line diagram, coloured by solved bus voltage.",
+        "after": "overview"
+      },
+      {
+        "type": "image",
+        "src": "img/relay-tcc.png",
+        "caption": "Relay time-current curves from the protection example.",
+        "after": "approach"
+      }
+    ],
+    "results": [
+      {
+        "v": "1e-9 pu",
+        "l": "agreement with the published textbook 3-bus load flow"
+      },
+      {
+        "v": "20 of 20",
+        "l": "IEEE 14-bus branches agree with pandapower to within 1e-6 MW and Mvar"
+      }
+    ],
+    "links": [
+      {
+        "label": "Source on GitHub",
+        "href": "https://github.com/AryaA94/power-systems-toolkit"
+      }
+    ],
+    "sections": [
+      {
+        "heading": "Why I built it",
+        "body": "I had not yet taken a power systems course. I learned these methods from textbooks and built this to understand them."
+      },
+      {
+        "heading": "How it was built",
+        "body": "I wrote my own first version of the solvers, then used Claude as a coding partner to rewrite it into the cleaner, tested version in the repository. I designed the project and its validation plan and checked the results."
+      },
+      {
+        "heading": "Limits",
+        "body": "It uses public test data and some values I had to assume, which are listed in assumptions.md. The short-circuit comparison against pandapower's IEC 60909 method is a sanity check only, because the methods differ."
+      }
+    ],
+    "specs": [
+      [
+        "Language",
+        "Python, numpy"
+      ],
+      [
+        "Methods",
+        "Newton-Raphson load flow, Zbus short circuit, IEEE C37.112 relay curves"
+      ],
+      [
+        "Checked against",
+        "A textbook example, hand calculations and pandapower"
+      ],
+      [
+        "Status",
+        "Educational. Not engineering software, and the protection example is not a protection study"
+      ]
+    ],
+    "tags": [
+      "Python",
+      "NumPy",
+      "Load flow",
+      "pandapower"
+    ],
+    "slug": "power-systems-toolkit",
+    "title": "Power systems toolkit (gridsolve)",
+    "featured": false,
+    "status": "Self-taught, educational",
+    "tagline": "Newton-Raphson load flow, Zbus short-circuit analysis and IEEE C37.112 relay curves, written from scratch.",
+    "summary": "Load flow, short-circuit analysis and relay curves written from scratch in Python with numpy, and checked against hand calculations, a textbook example and the open-source tool pandapower."
+  },
+  {
+    "type": "software",
+    "year": 2026,
+    "role": "Personal project",
+    "onBoard": false,
+    "figures": [
+      {
+        "type": "image",
+        "src": "img/asset-dashboard.png",
+        "caption": "The fleet view of the Streamlit dashboard.",
+        "after": "overview"
+      }
+    ],
+    "results": [
+      {
+        "v": "21.54",
+        "l": "cycles RMSE on NASA's official test set with the target capped at 125, against 40.20 for the baseline"
+      },
+      {
+        "v": "52",
+        "l": "tests"
+      }
+    ],
+    "links": [
+      {
+        "label": "Live demo",
+        "href": "https://asset-reliability-dashboard.streamlit.app/"
+      },
+      {
+        "label": "Source on GitHub",
+        "href": "https://github.com/AryaA94/asset-reliability-dashboard"
+      }
+    ],
+    "sections": [
+      {
+        "heading": "What it does",
+        "body": "The data is loaded into SQLite with views and analysis queries. Reliability statistics are fitted with censored engines handled properly, remaining useful life is predicted from sensor data, and an age-replacement policy picks the replacement age that minimises expected cost per cycle."
+      },
+      {
+        "heading": "Limits",
+        "body": "Everything here uses simulated data. Nothing reflects real-industry maintenance experience."
+      }
+    ],
+    "specs": [
+      [
+        "Data",
+        "NASA C-MAPSS FD001. Simulated, not from real engines"
+      ],
+      [
+        "Statistics",
+        "Weibull MLE with bootstrap intervals, B10 life, Kaplan-Meier with censoring"
+      ],
+      [
+        "Prediction",
+        "Health index, baseline and gradient boosting"
+      ],
+      [
+        "Decision layer",
+        "Age-replacement policy minimising expected cost per cycle"
+      ],
+      [
+        "Interface",
+        "Streamlit dashboard and one-click Excel report"
+      ],
+      [
+        "Tests",
+        "52 (2 need the downloaded data)"
+      ]
+    ],
+    "tags": [
+      "Python",
+      "SQL",
+      "Streamlit",
+      "Weibull"
+    ],
+    "slug": "asset-reliability-dashboard",
+    "title": "Asset reliability dashboard",
+    "featured": false,
+    "status": "Live demo",
+    "tagline": "Reliability statistics and remaining-useful-life prediction on simulated turbofan data.",
+    "summary": "A reliability analytics pipeline in Python and SQL on the NASA C-MAPSS turbofan degradation dataset (FD001): ETL into SQLite, Weibull and Kaplan-Meier statistics, remaining-useful-life prediction, a maintenance cost policy, a Streamlit dashboard and an Excel report. All data is simulated."
+  },
+  {
+    "type": "software",
+    "year": 2026,
+    "role": "Personal project",
+    "onBoard": false,
+    "figures": [],
+    "results": [
+      {
+        "v": "-75%",
+        "l": "ResNet-18 size with static INT8 (46.8 to 11.8 MB), top-1 80.86 to 80.84%"
+      },
+      {
+        "v": "1.77x",
+        "l": "fused add + LayerNorm vs unfused PyTorch at the larger size (1.86x at the other)"
+      },
+      {
+        "v": "-0.23 pt",
+        "l": "DistilBERT accuracy cost of dynamic INT8, at 48% smaller"
+      }
+    ],
+    "links": [
+      {
+        "label": "Source on GitHub",
+        "href": "https://github.com/AryaA94/model-opt-bench"
+      }
+    ],
+    "sections": [
+      {
+        "heading": "Results in context",
+        "body": "ResNet-18 with static INT8 was 3.56x, 6.78x and 7.95x faster than compiled FP32 at batch 1, 8 and 32. DistilBERT with dynamic INT8 was 1.29x to 2.12x faster than FP32 eager. torch.compile helped ResNet-18 by 1.18x to 1.26x at larger batches and gave DistilBERT no measurable gain."
+      },
+      {
+        "heading": "Limits",
+        "body": "One machine, small models. The optional GPU kernel has no GPU numbers because it was never run on a GPU."
+      }
+    ],
+    "specs": [
+      [
+        "Models",
+        "ResNet-18 and DistilBERT"
+      ],
+      [
+        "Techniques",
+        "Static and dynamic INT8, torch.compile, fused add + LayerNorm in C++"
+      ],
+      [
+        "Hardware",
+        "One 4-vCPU cloud VM. Not datacenter hardware"
+      ],
+      [
+        "GPU kernel",
+        "Triton kernel written and logic-tested on CPU, never run on a GPU"
+      ]
+    ],
+    "tags": [
+      "PyTorch",
+      "INT8",
+      "C++",
+      "torch.compile"
+    ],
+    "slug": "model-opt-bench",
+    "title": "Model optimization benchmark",
+    "featured": false,
+    "status": "Milestones 0 to 5 and 7 complete",
+    "tagline": "INT8 quantization, torch.compile and a hand-written C++ operator, measured for speed and accuracy on a CPU.",
+    "summary": "Benchmarking and optimizing two small PyTorch models on a CPU: INT8 post-training quantization, torch.compile and a hand-written fused C++ operator, each measured for speed and accuracy. Every number was measured on one 4-core cloud virtual machine."
+  },
+  {
+    "type": "software",
+    "year": 2026,
+    "role": "Personal project",
+    "onBoard": false,
+    "figures": [
+      {
+        "type": "image",
+        "src": "img/dxf-markup.png",
+        "caption": "The coloured markup of what was measured, from a generated sample drawing.",
+        "after": "approach"
+      }
+    ],
+    "results": [
+      {
+        "v": "71",
+        "l": "tests"
+      },
+      {
+        "v": "34 of 34",
+        "l": "checks pass at a relative tolerance of 1e-6"
+      }
+    ],
+    "links": [
+      {
+        "label": "Live demo",
+        "href": "https://dxf-takeoff-tanjmbp3uezlm2uyyvzgyf.streamlit.app"
+      },
+      {
+        "label": "Source on GitHub",
+        "href": "https://github.com/AryaA94/dxf-takeoff"
+      }
+    ],
+    "sections": [
+      {
+        "heading": "How it works",
+        "body": "A YAML mapping file says which layer or block is which item and how to measure it. Lengths cover lines, arcs, circles and polylines, where a bulge segment is treated exactly as an arc. Areas come from the shoelace formula, with arcs flattened into chords. Block counts include array inserts and nested blocks."
+      }
+    ],
+    "specs": [
+      [
+        "Language",
+        "Python, optional Streamlit page"
+      ],
+      [
+        "Measures",
+        "Lengths, areas and block counts by layer"
+      ],
+      [
+        "Outputs",
+        "Excel schedule with live formulas, coloured PDF markup"
+      ],
+      [
+        "Tests",
+        "71, plus 34 of 34 numerical checks passing at 1e-6 relative tolerance"
+      ]
+    ],
+    "tags": [
+      "Python",
+      "DXF",
+      "Excel",
+      "Streamlit"
+    ],
+    "slug": "dxf-takeoff",
+    "title": "DXF quantity take-off",
+    "featured": false,
+    "status": "Live demo",
+    "tagline": "Measures lengths, areas and block counts from a DXF drawing and writes an Excel schedule.",
+    "summary": "A Python command-line tool that does a quantity take-off from a DXF drawing: lengths, areas and block counts by layer, converted to metres, with an Excel schedule that keeps live formulas and a coloured markup of what was measured. An optional Streamlit page does the same from a browser."
+  },
+  {
+    "type": "hardware",
+    "year": 2026,
+    "role": "Personal project",
+    "onBoard": false,
+    "figures": [],
+    "results": [],
+    "links": [
+      {
+        "label": "Source on GitHub",
+        "href": "https://github.com/AryaA94/envi-daq"
+      }
+    ],
+    "sections": [
+      {
+        "heading": "Handling bad Wi-Fi",
+        "body": "A dropped transfer resumes from the byte where it stopped instead of starting over. A file that arrives corrupted fails its checksum, is thrown away and is downloaded again. Every attempt is recorded in the transfer history."
+      }
+    ],
+    "specs": [
+      [
+        "Language",
+        "Python 3.11+, standard library only"
+      ],
+      [
+        "Data",
+        "Temperature, humidity, pressure and battery voltage, one CSV per session"
+      ],
+      [
+        "Reliability",
+        "Resumable transfers, checksum verification, nothing saved under its final name until it passes"
+      ],
+      [
+        "Testing without hardware",
+        "A simulator that can drop connections, flip bytes and return errors"
+      ]
+    ],
+    "tags": [
+      "Python",
+      "SQLite",
+      "Wi-Fi",
+      "Data integrity"
+    ],
+    "slug": "envi-daq",
+    "title": "Environmental logger data pull",
+    "featured": false,
+    "status": "Tested against a simulator",
+    "tagline": "Host software that pulls data off environmental loggers over bad Wi-Fi.",
+    "summary": "Host software for pulling data off environmental loggers over Wi-Fi. It downloads finished sessions, checks every file and logs every transfer attempt in SQLite. Most of the work is handling a bad connection: transfers resume where they dropped and corrupted files are downloaded again."
+  },
+  {
+    "type": "software",
+    "year": 2026,
+    "role": "Personal project",
+    "onBoard": false,
+    "figures": [
+      {
+        "type": "image",
+        "src": "img/noise-floor.webp",
+        "caption": "The cover of Noise Floor.",
+        "after": "overview"
+      }
+    ],
+    "results": [],
+    "links": [
+      {
+        "label": "Source on GitHub",
+        "href": "https://github.com/AryaA94/noise-floor"
+      }
+    ],
+    "sections": [
+      {
+        "heading": "How the modes work",
+        "body": "The daily dive is a new set of 7 prompts each day, the same for everyone, with one attempt. The course dive goes through every prompt in one course. The precision dive gives calculation problems with random component values, where accuracy decides how deep you go and each problem ends with the worked solution."
+      }
+    ],
+    "specs": [
+      [
+        "Modes",
+        "Daily dive (7 prompts), course dive, precision dive for exam prep"
+      ],
+      [
+        "Scoring",
+        "15.6 m per point. A perfect daily dive reaches 10,935 m, the bottom of the Challenger Deep"
+      ],
+      [
+        "Interface",
+        "Browser (one HTML file, no server) and a terminal player"
+      ],
+      [
+        "Tests",
+        "Catch2, including checks on the real question banks"
+      ]
+    ],
+    "tags": [
+      "C++",
+      "Catch2",
+      "Game design",
+      "Browser"
+    ],
+    "slug": "noise-floor",
+    "title": "Noise Floor",
+    "featured": false,
+    "status": "Built",
+    "tagline": "An Electrical Engineering quiz game where every answer takes you deeper into the ocean.",
+    "summary": "A quiz game over Electrical Engineering course content, built to study for exams and to give friends something to compete over. The rarer your correct answer, the deeper it takes you. It runs in the browser as one self-contained file and in the terminal."
+  },
+  {
+    "type": "software",
+    "year": 2026,
+    "role": "Personal project",
+    "onBoard": false,
+    "figures": [
+      {
+        "type": "image",
+        "src": "img/westerndle-1.jpg",
+        "caption": "A round of Westerndle.",
+        "after": "overview"
+      }
+    ],
+    "results": [],
+    "links": [
+      {
+        "label": "Play it",
+        "href": "https://westerndle.onrender.com"
+      },
+      {
+        "label": "Source on GitHub",
+        "href": "https://github.com/AryaA94/Westerndle"
+      }
+    ],
+    "sections": [
+      {
+        "heading": "How it was built",
+        "body": "Westerndle was built together with Claude Code, an AI coding assistant, as the project's README states."
+      },
+      {
+        "heading": "Design details",
+        "body": "The daily schedule is shuffled with a secret seed so each building comes up once per cycle in an order that cannot be predicted, and each day's answer is recorded once chosen. Facts shown after a game link to their source, and unverified student stories are kept in a separate card."
+      }
+    ],
+    "specs": [
+      [
+        "Frontend",
+        "React, TypeScript, Leaflet map"
+      ],
+      [
+        "Backend",
+        "FastAPI. Every guess is scored on the server, so the answer never reaches the browser"
+      ],
+      [
+        "Modes",
+        "Daily (7 guesses), photo (5 guesses), endless (one miss ends the run)"
+      ],
+      [
+        "Endless mode state",
+        "HMAC-signed tokens, so the server stores nothing per game"
+      ],
+      [
+        "Note",
+        "Fan-made. Not affiliated with Western University"
+      ]
+    ],
+    "tags": [
+      "React",
+      "TypeScript",
+      "FastAPI",
+      "Leaflet"
+    ],
+    "slug": "westerndle",
+    "title": "Westerndle",
+    "featured": false,
+    "status": "Live",
+    "tagline": "A daily guessing game for Western University campus buildings.",
+    "summary": "A daily guessing game for Western campus buildings. Each guess shows how close you are: the campus zone, the building type, the year built, its size, and the distance and compass direction to the answer. It has a daily mode, a photo mode that zooms out after each miss, and an endless mode."
+  },
+  {
+    "type": "software",
+    "year": 2026,
+    "role": "Personal project",
+    "onBoard": false,
+    "figures": [
+      {
+        "type": "image",
+        "src": "img/arcadia-westerndle.webp",
+        "caption": "Westerndle, the first external game, as listed in Arcadia.",
+        "after": "overview"
+      }
+    ],
+    "results": [
+      {
+        "v": "~350",
+        "l": "backend tests, on SQLite and PostgreSQL 16"
+      },
+      {
+        "v": "~85",
+        "l": "frontend tests"
+      }
+    ],
+    "links": [
+      {
+        "label": "Open Arcadia",
+        "href": "https://arcadia-r7vd.onrender.com"
+      },
+      {
+        "label": "Source on GitHub",
+        "href": "https://github.com/AryaA94/arcadia"
+      }
+    ],
+    "sections": [
+      {
+        "heading": "Verified and unverified scores",
+        "body": "On a verified game the server runs the game and writes the score. A sandboxed browser game runs in an iframe with a small SDK, and its scores are always marked unverified and never count in leagues or friend totals."
+      },
+      {
+        "heading": "Testing",
+        "body": "The backend has about 350 tests, run on SQLite and again on PostgreSQL 16, including a check that every migration only adds and keeps existing rows. The frontend has about 85 tests."
+      }
+    ],
+    "specs": [
+      [
+        "Backend",
+        "Python, FastAPI, SQLAlchemy, PostgreSQL"
+      ],
+      [
+        "Frontend",
+        "TypeScript, React, Tailwind"
+      ],
+      [
+        "Game kinds",
+        "Verified (server runs it), external (reports its score back), sandboxed (iframe, always unverified)"
+      ],
+      [
+        "Safety",
+        "Block and report, admin review with an audit log, data download and delete"
+      ]
+    ],
+    "tags": [
+      "FastAPI",
+      "PostgreSQL",
+      "React",
+      "TypeScript"
+    ],
+    "slug": "arcadia",
+    "title": "Arcadia",
+    "featured": false,
+    "status": "Live",
+    "tagline": "A game hub where games are folders: verified, external or sandboxed.",
+    "summary": "A game hub with five tabs (Today, Arcade, League, Friends, Profile). Games are folders: add one and it appears. Scores are converted to a 0 to 100 scale using each game's own rule. Westerndle is its first external game."
+  },
+  {
     "slug": "wfr-swan-mount",
     "title": "Rear wing swan mount",
     "tagline": "CAD, SolidWorks, FEA modelling and testing of a rear wing swan mount for Western Formula Racing.",
@@ -590,7 +1376,8 @@ window.PROJECTS = [
       "FEA setup, mesh and results",
       "Testing",
       "What I did versus the wider team"
-    ]
+    ],
+    "onBoard": false
   },
   {
     "slug": "buck-converter",
@@ -614,7 +1401,8 @@ window.PROJECTS = [
       "Schematic and PCB layout images",
       "Test results",
       "What I would change in another revision"
-    ]
+    ],
+    "onBoard": false
   },
   {
     "slug": "line-follower",
@@ -638,6 +1426,7 @@ window.PROJECTS = [
       "Chassis design and sensor layout",
       "How the control program works",
       "Results and what I would improve"
-    ]
+    ],
+    "onBoard": false
   }
 ];

@@ -371,7 +371,7 @@ G0 X0 Y0`,
   };
 
   /* =================== 3. LED cube designer =================== */
-  const cube = { frames: [new Array(27).fill(0)], idx: 0, playing: false, timer: 0, rot: .7, tilt: .5, drag: null, raf: 0, active: false };
+  const cube = { frames: [new Array(27).fill(0)], idx: 0, playing: false, timer: 0, rot: .7, tilt: .5, drag: null, raf: 0, active: false, ex: 0, exT: 0 };
   const idxOf = (l, r, c) => l * 9 + r * 3 + c;
   function cubeText() {
     const rows = cube.frames.map((fr) => "  {" + [0, 1, 2].map((l) => { let v = 0; for (let b = 0; b < 9; b++) if (fr[l * 9 + b]) v |= 1 << b; return "0x" + v.toString(16).toUpperCase().padStart(3, "0"); }).join(", ") + "},").join("\n");
@@ -394,7 +394,7 @@ G0 X0 Y0`,
     const fr = cube.frames[cube.idx], sc = Math.min(w, ht) * .2, ca = Math.cos(cube.rot), sa = Math.sin(cube.rot), ct = Math.cos(cube.tilt), st = Math.sin(cube.tilt);
     const pts = [];
     for (let l = 0; l < 3; l++) for (let r = 0; r < 3; r++) for (let cc = 0; cc < 3; cc++) {
-      const x = cc - 1, y = l - 1, z = r - 1;
+      const x = cc - 1, y = (l - 1) * (1 + cube.ex * 1.15), z = r - 1;
       const x1 = x * ca - z * sa, z1 = x * sa + z * ca, y1 = y * ct - z1 * st, z2 = y * st + z1 * ct;
       const persp = 1 / (1 - z2 * .12);
       pts.push({ px: w / 2 + x1 * sc * persp, py: ht / 2 - y1 * sc * persp, d: z2, on: fr[idxOf(l, r, cc)], k: persp });
@@ -403,8 +403,10 @@ G0 X0 Y0`,
     const corner = (x, y, z) => { const x1 = x * ca - z * sa, z1 = x * sa + z * ca, y1 = y * ct - z1 * st, z2 = y * st + z1 * ct, p = 1 / (1 - z2 * .12); return [w / 2 + x1 * sc * p, ht / 2 - y1 * sc * p]; };
     ctx.strokeStyle = c.grid; ctx.lineWidth = 1.2; ctx.beginPath();
     const s = 1.35;
+    if (cube.ex > 0.05) { for (const lv of [-1, 0, 1]) { const yy = lv * (1 + cube.ex * 1.15), cs = [[-s, -s], [s, -s], [s, s], [-s, s]].map(([a, b]) => corner(a, yy, b)); cs.forEach((p, i) => { const q = cs[(i + 1) % 4]; ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); }); } ctx.stroke(); ctx.beginPath(); } else {
     for (const [a, b] of [[-s, -s], [s, -s], [s, s], [-s, s]]) { /* verticals */ const p = corner(a, -s, b), q = corner(a, s, b); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); }
     for (const y of [-s, s]) { const cs = [[-s, -s], [s, -s], [s, s], [-s, s]].map(([a, b]) => corner(a, y, b)); cs.forEach((p, i) => { const q = cs[(i + 1) % 4]; ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); }); }
+    }
     ctx.stroke();
     pts.sort((a, b) => a.d - b.d);
     for (const p of pts) {
@@ -416,7 +418,8 @@ G0 X0 Y0`,
   }
   function cubeSpin(t) {
     if (!cube.active) { cube.raf = 0; return; }
-    if (!cube.drag && !reduce) { cube.rot += .004; cubeDraw(); }
+    cube.ex += (cube.exT - cube.ex) * .12;
+    if (!cube.drag && !reduce) { cube.rot += .004; cubeDraw(); } else if (Math.abs(cube.exT - cube.ex) > .005) cubeDraw();
     cube.raf = requestAnimationFrame(cubeSpin);
   }
   function cubeRun(on) {
@@ -435,6 +438,7 @@ G0 X0 Y0`,
     $("#cube-del").addEventListener("click", () => { if (cube.frames.length > 1) { cube.frames.splice(cube.idx, 1); cube.idx = Math.min(cube.idx, cube.frames.length - 1); cubeUI(); } });
     $("#cube-clear").addEventListener("click", () => { cube.frames[cube.idx].fill(0); cubeUI(); });
     $("#cube-play").addEventListener("click", () => cubePlay(!cube.playing));
+    $("#cube-explode").addEventListener("click", (e) => { cube.exT = cube.exT ? 0 : 1; e.currentTarget.setAttribute("aria-pressed", String(!!cube.exT)); if (reduce) { cube.ex = cube.exT; cubeDraw(); } });
     $("#cube-copy").addEventListener("click", () => window.AA.copy(cubeText(), "C array copied"));
     const cv = $("#cube-cv");
     cv.addEventListener("pointerdown", (e) => { cv.setPointerCapture(e.pointerId); cube.drag = { x: e.clientX, y: e.clientY }; });

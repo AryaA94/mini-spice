@@ -367,3 +367,20 @@ body { background: radial-gradient(900px 500px at 12% -8%, rgba(109, 63, 196, .1
 .pcard::before { background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 0%), rgba(139, 92, 246, .08), transparent 60%); }
 .p-open { color: var(--cu); }
 .pcard .p-foot span:first-child { color: var(--ink-2); }
+
+/* portrait lens, tilt, flap, more button */
+.portrait { position: relative; }
+.portrait .lens { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; opacity: 0; transition: opacity .5s var(--ease);
+  -webkit-mask-image: radial-gradient(circle 95px at var(--px, 50%) var(--py, 50%), #000 62%, transparent 100%); mask-image: radial-gradient(circle 95px at var(--px, 50%) var(--py, 50%), #000 62%, transparent 100%); }
+.portrait.lensing .lens { opacity: 1; }
+.portrait::after { content: "Move over the photo"; position: absolute; left: 10px; bottom: 8px; font: 400 10.5px var(--mono); color: rgba(255, 255, 255, .55); text-shadow: 0 1px 6px #000; pointer-events: none; opacity: .9; transition: opacity .4s; }
+.portrait.lensing::after { opacity: 0; }
+.pcard { transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(var(--ty, 0px)); transition: transform .7s var(--ease), border-color .4s, background-color .4s; }
+.pcard:hover { --ty: -3px; transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-3px); }
+.pcard:active { transform: perspective(900px) scale(.985); }
+.eyebrow span.flip { color: var(--cu); }
+.eyebrow span { display: inline-block; min-width: .6em; text-align: center; }
+.more-btn { margin: 22px auto 0; display: flex; }
+.grid:not(.all) .pcard[data-extra] { display: none; }
+#pal-list li.none { cursor: default; color: var(--ink-3); display: block; }
+#pal-list li.none button { color: var(--acc); background: none; border: 0; cursor: pointer; font: inherit; text-decoration: underline; text-underline-offset: 3px; }
