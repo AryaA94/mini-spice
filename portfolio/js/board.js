@@ -971,7 +971,7 @@ const expBoards = LAY.exps.map((e, k) => {
 // world position of a header's top, for the ribbon cables
 const hdrTop = (hdr) => { const v = new THREE.Vector3(); hdr.getWorldPosition(v); v.y += 4.4; return v; };
 
-const traceUniforms = { uFront: { value: 0 }, uTime: { value: 0 }, uGain: { value: 1 }, uColor: { value: new THREE.Color(0xffd47a) } };
+const traceUniforms = { uFront: { value: 0 }, uTime: { value: 0 }, uGain: { value: 1 }, uColor: { value: new THREE.Color(0xc4b0ff) } };
 function traceMaterial(gain) {
   return new THREE.ShaderMaterial({
     uniforms: { ...traceUniforms, uGain: { value: gain } },
@@ -1292,15 +1292,15 @@ function buildBoard() {
   const ic = document.createElement("canvas");
   ic.width = 1024; ic.height = 652;
   const ix = ic.getContext("2d");
-  ix.fillStyle = "#b8743c"; ix.fillRect(0, 0, 1024, 652);
-  ix.strokeStyle = "rgba(60,25,8,.35)"; ix.lineWidth = 2;
+  ix.fillStyle = "#0d0919"; ix.fillRect(0, 0, 1024, 652);
+  ix.strokeStyle = "rgba(139,92,246,.16)"; ix.lineWidth = 2;
   for (let k = -700; k < 1100; k += 18) { ix.beginPath(); ix.moveTo(k, 0); ix.lineTo(k + 652, 652); ix.stroke(); }
-  ix.fillStyle = "#1c0c05";
+  ix.fillStyle = "#05030c";
   for (let k = 0; k < 160; k++) { ix.beginPath(); ix.arc(rnd() * 1024, rnd() * 652, 3 + rnd() * 3, 0, 7); ix.fill(); }
-  ix.font = '700 34px "JetBrains Mono", monospace'; ix.fillStyle = "rgba(40,15,4,.7)"; ix.fillText("L2 · GND", 30, 620);
+  ix.font = '700 34px "JetBrains Mono", monospace'; ix.fillStyle = "rgba(196,176,255,.55)"; ix.fillText("L2 · GND", 30, 620);
   const itex = new THREE.CanvasTexture(ic);
   itex.colorSpace = THREE.SRGBColorSpace;
-  innerLayer = new THREE.Mesh(new THREE.PlaneGeometry(BW - 4, BH - 4), toonMat({ map: itex, metalness: 0.8, roughness: 0.35, transparent: true, opacity: 0 }));
+  innerLayer = new THREE.Mesh(new THREE.PlaneGeometry(BW - 4, BH - 4), new THREE.MeshBasicMaterial({ map: itex, transparent: true, opacity: 0 }));
   innerLayer.rotation.x = -Math.PI / 2;
   innerLayer.position.y = BT / 2;
   innerLayer.visible = false;
@@ -1750,7 +1750,7 @@ addEventListener("hashchange", () => route());
   $("#tagline").textContent = PROFILE.role || "";
   const links = (PROFILE.links || []).map((l) => `<a href="${esc(safeUrl(l.href))}" ${/^mailto:/.test(l.href) ? "" : 'target="_blank" rel="noopener noreferrer"'}>${esc(l.label)}</a>`);
   if (PROFILE.email) links.unshift(`<a href="#/contact">Email</a>`);
-  links.push(`<a class="primary" href="index.html#projects">See all projects</a>`);
+  links.unshift(`<a class="primary home" href="index.html">← Home</a>`);
   $("#links").innerHTML = links.join("");
   $("#name").textContent = PROFILE.name || "Arya Ananda";
 
@@ -1831,8 +1831,8 @@ function setView(v) {
   // X-ray is a blueprint: dark blue background, the bench hidden, parts as ghosts with
   // cyan outlines, and the board's inner copper layer showing through
   setOutlinesVisible(xray);
-  setOutlineColor(xray ? 0x58d0ff : INK);
-  scene.background.set(xray ? 0x0f2a44 : BG);
+  setOutlineColor(xray ? 0x6d44c9 : INK);
+  scene.background.set(xray ? 0x0a0716 : BG);
   if (bench) bench.group.visible = !xray;
   for (const m of plateMeshes) m.visible = !xray;
   // X-ray stays fully opaque (see-through parts are what made it slow): part bodies hide,
@@ -1975,6 +1975,7 @@ function applyTier() {
     scene.traverse((o) => { if (o.material) [].concat(o.material).forEach((m) => (m.needsUpdate = true)); });
   }
   setOutlinesVisible(state.view === "xray");
+  for (const m of plateMeshes) m.visible = state.view !== "xray";
   markShadows();
 }
 function adaptQuality(now, ms) {
@@ -2156,7 +2157,13 @@ if (new URLSearchParams(location.search).has("stats")) {
 }
 renderer.setAnimationLoop(tick);
 
-if (state.phase === "intro") setTimeout(() => { if (state.phase === "intro") mascot.say("Hi! I'm being machined a home. Tap Skip if you're in a hurry.", 7000); }, 1400);
+// the machining plays automatically the first time this browser ever opens the workbench;
+// after that it goes straight to the finished board ("Machine it again" still replays it)
+{
+  let seen = false;
+  try { seen = localStorage.getItem("aa-3d-seen") === "1"; localStorage.setItem("aa-3d-seen", "1"); } catch (e) {}
+  if (seen && state.phase === "intro" && !/[?&]intro\b/.test(location.search)) skip();
+}
 const startHash = location.hash;
 if (/^#\/(?:p\/)?[\w-]+$/.test(startHash)) route(startHash);
 else if (reduced || store.get("aa-machined")) setTimeout(skip, 50);

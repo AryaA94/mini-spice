@@ -82,7 +82,7 @@
   });
   // a featured (wide) first card only when the visible count is odd, so rows stay full
   function layout() {
-    const vis = $$(".pcard").filter((c) => !c.hidden);
+    const vis = $$(".pcard").filter((c) => !c.hidden && !c.dataset.tagmiss);
     $$(".pcard").forEach((c) => c.classList.remove("is-first"));
     if (vis.length % 2 === 1) vis[0].classList.add("is-first");
   }
@@ -92,7 +92,7 @@
     $$(".pcard").forEach((c) => { c.hidden = b.dataset.f !== "all" && c.dataset.type !== b.dataset.f; });
     layout();
   });
-  layout();
+  layout(); AA.layout = layout;
 
   /* ---------- detail drawer ---------- */
   const drawer = $("#drawer"), scrim = $("#scrim"), dbody = $("#d-body");
@@ -116,7 +116,7 @@
     );
     if (drawer.hidden) {
       opener = document.activeElement; drawer.hidden = false; scrim.hidden = false;
-      document.body.style.overflow = "hidden";
+      document.body.style.overflow = "hidden"; window.AA.lenis && window.AA.lenis.stop();
       requestAnimationFrame(() => { drawer.classList.add("on"); scrim.classList.add("on"); });
       setTimeout(() => $("#d-close").focus(), 60);
     }
@@ -124,7 +124,7 @@
   }
   function closeProject(silent) {
     if (drawer.hidden) return;
-    drawer.classList.remove("on"); scrim.classList.remove("on"); document.body.style.overflow = "";
+    drawer.classList.remove("on"); scrim.classList.remove("on"); document.body.style.overflow = ""; window.AA.lenis && window.AA.lenis.start();
     setTimeout(() => { drawer.hidden = true; scrim.hidden = true; }, reduce ? 0 : 380);
     openIdx = -1; if (opener && opener.focus && !silent) opener.focus();
   }

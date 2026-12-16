@@ -19,8 +19,9 @@
     <nav class="rail-nav" id="rail-nav" aria-label="Sections">
       <a href="#projects" data-s="projects"><i>01</i>Projects</a>
       <a href="#lab" data-s="lab"><i>02</i>Lab</a>
-      <a href="#about" data-s="about"><i>03</i>About</a>
-      <a href="#contact" data-s="contact"><i>04</i>Contact</a>
+      <a href="#log" data-s="log"><i>03</i>Log</a>
+      <a href="#about" data-s="about"><i>04</i>About</a>
+      <a href="#contact" data-s="contact"><i>05</i>Contact</a>
       <a class="to3d" href="board.html"><i>3D</i>Workbench ↗</a>
     </nav>
     <div class="rail-foot">
@@ -162,8 +163,19 @@
       </div>
     </section>
 
+    <section class="block" id="log" aria-labelledby="h-log">
+      <header class="block-head"><p class="kicker mono">03 · Log</p><h2 id="h-log">Background and stack</h2><p class="sub">Where I've studied and worked, and every tool I've used on the projects above. Tap a tool to filter the projects.</p></header>
+      <div class="log-grid">
+        <ol class="gitlog" id="gitlog"></ol>
+        <div class="bom card">
+          <div class="bom-head mono"><span>Bill of materials</span><button type="button" id="bom-more" class="textlink">Show all</button></div>
+          <table><thead class="mono"><tr><th>Ref</th><th>Tool</th><th>Used in</th></tr></thead><tbody id="bom"></tbody></table>
+        </div>
+      </div>
+    </section>
+
     <section class="block" id="about" aria-labelledby="h-about">
-      <header class="block-head"><p class="kicker mono">03 · About</p><h2 id="h-about">A bit about me</h2></header>
+      <header class="block-head"><p class="kicker mono">04 · About</p><h2 id="h-about">A bit about me</h2></header>
       <div class="about">
         <p class="about-lead" id="about-lead"></p>
         <div class="about-body" id="about-body"></div>
@@ -172,7 +184,7 @@
     </section>
 
     <section class="block" id="contact" aria-labelledby="h-contact">
-      <header class="block-head"><p class="kicker mono">04 · Contact</p><h2 id="h-contact">Say hello</h2><p class="sub">I'm open to co-op and internship roles. Email is the fastest way to reach me.</p></header>
+      <header class="block-head"><p class="kicker mono">05 · Contact</p><h2 id="h-contact">Say hello</h2><p class="sub">I'm open to co-op and internship roles. Email is the fastest way to reach me.</p></header>
       <div class="contact card">
         <p class="email mono" id="email"></p>
         <div class="row wrap" id="contact-actions"></div>
@@ -183,8 +195,9 @@
   </main>
 
   <!-- project detail -->
+  <div class="wipe" id="wipe" aria-hidden="true"></div>
   <div class="scrim" id="scrim" hidden></div>
-  <aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="d-title" hidden>
+  <aside class="drawer" id="drawer" data-lenis-prevent role="dialog" aria-modal="true" aria-labelledby="d-title" hidden>
     <div class="drawer-bar"><button type="button" id="d-close" class="btn small">← Back <kbd>Esc</kbd></button><div class="row"><button type="button" class="icon-btn" id="d-prev" aria-label="Previous project">↑</button><button type="button" class="icon-btn" id="d-next" aria-label="Next project">↓</button></div></div>
     <div class="drawer-body" id="d-body"></div>
   </aside>
@@ -193,7 +206,7 @@
   <div class="palette-wrap" id="palette" hidden>
     <div class="palette" role="dialog" aria-modal="true" aria-label="Command menu">
       <input id="pal-q" type="text" placeholder="Search projects, sections, actions…" autocomplete="off" spellcheck="false" aria-label="Search" role="combobox" aria-expanded="true" aria-controls="pal-list">
-      <ul id="pal-list" role="listbox"></ul>
+      <ul id="pal-list" data-lenis-prevent role="listbox"></ul>
       <p class="pal-foot mono"><span>↑↓ move</span><span>↵ open</span><span>Esc close</span></p>
     </div>
   </div>
@@ -201,9 +214,11 @@
   <div class="toast mono" id="toast" role="status" aria-live="polite"></div>
 
   <noscript><p class="noscript">This page needs JavaScript. The code is at <a href="https://github.com/AryaA94">github.com/AryaA94</a>.</p></noscript>
+  <script src="lenis.min.js"></script>
   <script src="projects.js"></script>
   <script src="site.js"></script>
   <script src="lab.js"></script>
   <script src="probe.js"></script>
+  <script src="fx.js"></script>
 </body>
 </html>

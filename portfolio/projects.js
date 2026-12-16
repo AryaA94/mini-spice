@@ -278,6 +278,11 @@ window.PROFILE = {
   mascot: "",
   intro:
     "Electrical engineering student at Western. I build hardware that senses things and software that makes sense of it. This is everything I've made so far.",
+  log: [
+    { title: "Electrical Engineering", org: "Western University", dates: "[Start year] to present", body: "Studying electrical engineering. Outside class I build hardware and the software around it." },
+    { title: "CNC programming co-op", org: "[Company name]", dates: "[Dates]", body: "Wrote G-code for CNC mills every day. That turned into gcode-sim, and then the CNC tool-wear monitor." },
+    { title: "Open to roles", org: "", dates: "Now", body: "Open to co-op and internship roles." }
+  ],
   about: {
     lead: "Hey, I'm Arya. I study <em>Electrical Engineering</em> at Western, and I can't leave a machine alone until I know how it works.",
     paragraphs: [
