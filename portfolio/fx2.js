@@ -5,6 +5,10 @@
   const { $, $$, h, reduce } = window.AA;
   const store = { get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
 
+  /* ---------- the top bar steps aside while you read down, and comes back when you scroll up ---------- */
+  (function bar() { const b = $("#topbar"); if (!b) return; let last = scrollY;
+    addEventListener("scroll", () => { const y = scrollY; b.classList.toggle("away", y > 300 && y > last + 4); if (y < last - 4 || y < 300) b.classList.remove("away"); last = y; }, { passive: true }); })();
+
   /* ---------- toggles squash instead of wiggling ---------- */
   document.addEventListener("click", (e) => {
     const t = e.target.closest("[aria-pressed], .seg button, .filters button, .tabs button"); if (!t || reduce) return;

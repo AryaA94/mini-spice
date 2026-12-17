@@ -1,0 +1,27 @@
+/* per-project motif */
+.pghead { position: relative; }
+.motif { position: absolute; right: 0; top: 0; width: clamp(140px, 22vw, 260px); opacity: .9; pointer-events: none; }
+.motif svg { width: 100%; height: auto; overflow: visible; }
+.m-line { fill: none; stroke: var(--acc); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.m-line.alt { stroke: var(--cu); } .m-line.alt2 { stroke: #8fd3b6; }
+.m-axis { fill: none; stroke: var(--line-2); stroke-width: 1.2; }
+.m-dot { fill: var(--cu); } .m-line.draw { stroke-dasharray: 300; stroke-dashoffset: 300; animation: mdraw 3.2s var(--ease) infinite; } .draw.slow { animation-duration: 5s; }
+@keyframes mdraw { 0% { stroke-dashoffset: 300; } 60%, 100% { stroke-dashoffset: 0; } }
+.grow { transform-box: fill-box; transform-origin: center; animation: mgrow 4s ease-in-out infinite; } @keyframes mgrow { 0% { transform: scaleY(.25); } 100% { transform: scaleY(1.25); } }
+.scroll { animation: mscroll 2.4s linear infinite; } .scroll.slow { animation-duration: 5s; } @keyframes mscroll { to { transform: translateX(-50px); } }
+.m-led { fill: var(--acc); opacity: .15; animation: mled 1.8s ease-in-out infinite; } @keyframes mled { 40% { opacity: 1; } }
+.m-px { fill: var(--ink); opacity: .08; animation: mpx 2.4s steps(2) infinite; } @keyframes mpx { 50% { opacity: .75; } }
+.m-frame { fill: none; stroke: var(--acc); stroke-width: 2; animation: mframe 2.4s linear infinite; } @keyframes mframe { to { transform: translateX(208px); } }
+.m-bar { fill: var(--line-2); } .m-bar.small { fill: var(--acc); transform-box: fill-box; transform-origin: bottom; animation: mbar 3.6s var(--ease) infinite alternate; } @keyframes mbar { from { transform: scaleY(1); } to { transform: scaleY(.28); } }
+.m-fill { fill: var(--acc); transform-box: fill-box; transform-origin: left; animation: mfill 4.4s linear infinite; } @keyframes mfill { 0% { transform: scaleX(0); } 40% { transform: scaleX(.42); } 55% { transform: scaleX(.42); } 100% { transform: scaleX(1); } }
+.m-ring { fill: none; stroke: var(--acc); stroke-width: 1.6; transform-box: fill-box; transform-origin: center; animation: mring 2.4s ease-out infinite; } .m-ring.r2 { animation-delay: 1.2s; } @keyframes mring { from { transform: scale(1); opacity: 1; } to { transform: scale(4); opacity: 0; } }
+.m-pin { fill: var(--cu); animation: mpin 2.4s var(--ease) infinite; } @keyframes mpin { 0% { transform: translateY(-30px); opacity: 0; } 40%, 100% { transform: none; opacity: 1; } }
+.m-tile { fill: none; stroke: var(--acc); stroke-width: 2; transform-box: fill-box; transform-origin: center; animation: mtile 2.4s var(--ease) infinite; } @keyframes mtile { 0%, 100% { transform: scale(.7); opacity: .3; } 40% { transform: scale(1); opacity: 1; } }
+.m-snow { fill: var(--ink); opacity: .8; animation: msnow 2.8s linear infinite; } @keyframes msnow { from { transform: translateY(0); } to { transform: translateY(90px); opacity: 0; } }
+.spin { transform-origin: 50px 50px; animation: mspin 8s linear infinite; } .m-gear { fill: var(--acc); } @keyframes mspin { to { transform: rotate(360deg); } }
+.tool, .sweep, .follow, .sink { offset-rotate: 0deg; }
+.tool { offset-path: path("M20 20H140V80H20Z"); animation: moff 5s linear infinite; } .sweep { offset-path: path("M10 70 C 50 70, 70 28, 100 26 S 150 30, 190 74"); animation: moff 3.2s ease-in-out infinite alternate; }
+.follow { offset-path: path("M10 70 C 50 70, 60 20, 100 30 S 150 90, 190 40"); animation: moff 4s linear infinite; }
+.sink { animation: msink 3.4s ease-in infinite; } @keyframes msink { from { transform: translateY(14px); } to { transform: translateY(86px); } }
+@keyframes moff { from { offset-distance: 0%; } to { offset-distance: 100%; } }
+

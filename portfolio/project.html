@@ -10,22 +10,24 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="site.css">
+  <link rel="stylesheet" href="motifs.css">
   <link rel="stylesheet" href="project.css">
 </head>
 <body class="case">
   <a class="skip-link" href="#main">Skip to content</a>
-  <aside class="rail" aria-label="Site">
+  <header class="topbar" id="topbar">
     <a class="brand" href="index.html" aria-label="Arya Ananda, home"><span class="mark">AA</span><span class="brand-name">Arya Ananda</span></a>
-    <nav class="rail-nav" aria-label="Sections">
-      <a href="index.html#projects" class="on"><i>01</i>Projects</a>
-      <a href="index.html#lab"><i>02</i>Lab</a>
-      <a href="index.html#log"><i>03</i>Log</a>
-      <a href="index.html#about"><i>04</i>About</a>
-      <a href="index.html#contact"><i>05</i>Contact</a>
-      <a class="to3d" href="board.html"><i>3D</i>Workbench ↗</a>
+    <nav class="rail-nav" id="rail-nav" aria-label="Sections">
+      <a href="index.html#projects" data-s="projects"><i>01</i>Projects</a>
+      <a href="index.html#lab" data-s="lab"><i>02</i>Lab</a>
+      <a href="index.html#log" data-s="log"><i>03</i>Log</a>
+      <a href="index.html#about" data-s="about"><i>04</i>About</a>
+      <a href="index.html#contact" data-s="contact"><i>05</i>Contact</a>
     </nav>
-    <div class="rail-foot"></div>
-  </aside>
+    <div class="bar-right">
+      <a class="bar-cta" href="board.html"><span class="e3-tag">3D</span><span class="e3-label">Workbench</span></a>
+    </div>
+  </header>
   <main id="main" class="case-main"><p class="mono" id="loading">Loading…</p></main>
   <noscript><p class="noscript">This page needs JavaScript. <a href="index.html#projects">Back to the projects</a>.</p></noscript>
   <script src="lenis.min.js"></script>
