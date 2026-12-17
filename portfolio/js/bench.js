@@ -360,6 +360,12 @@ export function buildBench(o) {
     const kn = new THREE.Mesh(new THREE.CylinderGeometry(11, 11, 10, 24), M.black);
     kn.rotation.x = Math.PI / 2; kn.position.set(0, 25, 72);
     st.add(kn);
+    // detail: face plate, temperature keys, power rocker, side vents, feet
+    st.add(rbox(104, 84, 3, 6, new THREE.MeshStandardMaterial({ color: 0x24262b, roughness: 0.5 }), 0, 3, 69.5));
+    for (const [bx, col] of [[-30, 0x6b6f76], [30, 0x6b6f76]]) st.add(rbox(16, 9, 4, 2, new THREE.MeshStandardMaterial({ color: col, roughness: 0.5 }), bx, 22, 71));
+    st.add(rbox(14, 20, 4, 2, new THREE.MeshStandardMaterial({ color: 0xc23b32, roughness: 0.45 }), -40, 60, 71));
+    for (let k = 0; k < 6; k++) st.add(box(1.6, 50, 70, M.black, 55.6, 20, -30 + k * 12));
+    for (const fx of [-44, 44]) for (const fz of [-58, 58]) st.add(cyl(6, 4, M.black, fx, -4, fz));
     st.position.set(300, Y, backZ - 60);
     st.rotation.y = -0.45;
     g.add(st);
@@ -380,7 +386,17 @@ export function buildBench(o) {
     iron.rotation.x = Math.PI / 2 - 0.9;
     iron.position.set(0, 18, -12);
     holder.add(iron);
+    // detail: rubber grip rings on the iron and a damp cleaning sponge
+    for (let k = 0; k < 5; k++) iron.add(cyl(9.6, 2, M.black, 0, 8 + k * 11, 0));
+    holder.add(rbox(30, 6, 22, 3, new THREE.MeshStandardMaterial({ color: 0xe5c35a, roughness: 0.95 }), 0, 10, 34));
     holder.add(cyl(14, 12, new THREE.MeshStandardMaterial({ color: 0xc89b3c, metalness: 0.8, roughness: 0.6 }), 26, 0, 22));
+    // the cord from the station to the iron, sagging across the bench
+    {
+      const a = new THREE.Vector3(300 - 415, 30, (backZ - 60) - (backZ + 30)), c = new THREE.Vector3(-10, 22, -40);
+      const curve = new THREE.CatmullRomCurve3([a, new THREE.Vector3(a.x * .6, 3, a.z * .5 + 30), new THREE.Vector3(a.x * .2, 3, 10), c]);
+      const cord = new THREE.Mesh(new THREE.TubeGeometry(curve, 50, 2, 8, false), new THREE.MeshStandardMaterial({ color: 0x1d1e22, roughness: 0.7 }));
+      cord.castShadow = true; holder.add(cord);
+    }
     holder.position.set(415, Y, backZ + 30);
     holder.rotation.y = Math.PI + 0.5;
     g.add(holder);
@@ -402,10 +418,18 @@ export function buildBench(o) {
     const knob = new THREE.Mesh(new THREE.SphereGeometry(5, 16, 12), M.black);
     knob.position.set(74, 42, 0);
     body.add(collar, knob);
+    // detail: raised bezel around the panel, corner screws, a status LED, the USB cable out the back
+    body.add(rbox(100, 76, 2, 4, new THREE.MeshStandardMaterial({ color: 0xc4c0b7, roughness: 0.6 }), -8, 4, 15));
+    for (const [sx, sy] of [[-62, 6], [-62, 78], [58, 6], [58, 78]]) { const s = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, 1, 12), M.steel); s.rotation.x = Math.PI / 2; s.position.set(sx, sy, 15.8); body.add(s); }
+    const sled = new THREE.Mesh(new THREE.SphereGeometry(1.4, 10, 8), new THREE.MeshStandardMaterial({ color: 0x9cf0c4, emissive: 0x3ddc84, emissiveIntensity: 1.6 })); sled.position.set(54, 12, 15.8); body.add(sled);
     body.rotation.x = -0.26; // 15° back
     body.position.set(0, 10, 0);
     dev.add(body);
     dev.add(rbox(120, 10, 46, 4, caseMat, 0, 0, -8)); // dock
+    {
+      const usb = new THREE.CatmullRomCurve3([new THREE.Vector3(30, 18, -24), new THREE.Vector3(50, 3, -60), new THREE.Vector3(110, 3, -90), new THREE.Vector3(190, 3, -100)]);
+      const cab = new THREE.Mesh(new THREE.TubeGeometry(usb, 40, 1.8, 8, false), new THREE.MeshStandardMaterial({ color: 0xeeeeee, roughness: 0.6 })); cab.castShadow = true; dev.add(cab);
+    }
     dev.position.set(262, Y, zc + 40);
     dev.rotation.y = -0.4;
     g.add(dev);
@@ -428,6 +452,15 @@ export function buildBench(o) {
       cubeLeds.push({ mat, l, r, c });
     }
     for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) cube.add(cyl(0.5, 46, M.steel, (c - 1) * 18, 3, (r - 1) * 18, 6));
+    // detail: drilled perfboard with copper pads, layer bus wires, a resistor row, a red DIP switch, header pins
+    {
+      const pb = new THREE.Mesh(new THREE.PlaneGeometry(64, 64), new THREE.MeshStandardMaterial({ roughness: 0.7, metalness: 0.2, transparent: true, map: canvasTex(256, 256, (x) => { x.clearRect(0, 0, 256, 256); for (let i = 0; i < 16; i++) for (let j = 0; j < 16; j++) { const cx = 8 + i * 16, cy = 8 + j * 16; x.fillStyle = "#c98a3e"; x.beginPath(); x.arc(cx, cy, 4.6, 0, 7); x.fill(); x.fillStyle = "#3a2a14"; x.beginPath(); x.arc(cx, cy, 1.8, 0, 7); x.fill(); } }) }));
+      pb.rotation.x = -Math.PI / 2; pb.position.y = 3.05; cube.add(pb);
+      for (let l = 0; l < 3; l++) for (const zz of [-18, 0, 18]) cube.add(box(40, 0.8, 0.8, M.steel, 0, 14 + l * 16, zz));
+      for (let k = 0; k < 4; k++) { const rs = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.3, 8, 10), new THREE.MeshStandardMaterial({ color: 0xd6c39a, roughness: 0.6 })); rs.rotation.z = Math.PI / 2; rs.position.set(-14 + k * 8, 5, 27); cube.add(rs); }
+      cube.add(rbox(16, 5, 9, 1.5, new THREE.MeshStandardMaterial({ color: 0xc73a3a, roughness: 0.4 }), 18, 3, 26));
+      for (let k = 0; k < 6; k++) cube.add(box(1.4, 8, 1.4, new THREE.MeshStandardMaterial({ color: 0xd4b04a, metalness: 1, roughness: 0.3 }), -28, 3, -20 + k * 6));
+    }
     cube.position.set(-250, Y, frontZ - 30);
     cube.rotation.y = 0.3;
     g.add(cube);
