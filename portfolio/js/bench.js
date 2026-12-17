@@ -299,6 +299,21 @@ export function buildBench(o) {
       grp.add(kn);
     }
     for (let k = 0; k < 4; k++) grp.add(box(14, 7, 4, M.alu, 70 + k * 20, 28, 66));
+    // detail: face plate, knurled knobs with pointer marks, BNC inputs, soft keys, carry handle, feet, screen glass
+    grp.add(rbox(296, 140, 4, 6, new THREE.MeshStandardMaterial({ color: 0x2a2d33, roughness: 0.55, metalness: 0.2 }), 0, 6, 64.2));
+    for (let k = 0; k < 3; k++) for (let r = 0; r < 2; r++) {
+      const ring = new THREE.Mesh(new THREE.CylinderGeometry(8.6, 8.6, 2, 24), M.alu); ring.rotation.x = Math.PI / 2; ring.position.set(70 + k * 28, 105 - r * 40, 66.5); grp.add(ring);
+      const mark = box(1.4, 5, 1, new THREE.MeshBasicMaterial({ color: 0xe8e8e8 }), 70 + k * 28, 105 - r * 40, 72.3); mark.rotation.z = (k + r) * 0.7; grp.add(mark);
+    }
+    for (let k = 0; k < 4; k++) {
+      const bnc = new THREE.Mesh(new THREE.CylinderGeometry(5, 5, 9, 16), new THREE.MeshStandardMaterial({ color: 0xc9b37e, metalness: 1, roughness: 0.3 })); bnc.rotation.x = Math.PI / 2; bnc.position.set(-120 + k * 34, 14, 70); grp.add(bnc);
+      const pin = new THREE.Mesh(new THREE.CylinderGeometry(2, 2, 10, 10), M.black); pin.rotation.x = Math.PI / 2; pin.position.set(-120 + k * 34, 14, 71); grp.add(pin);
+      grp.add(box(12, 4, 2, new THREE.MeshBasicMaterial({ color: [0xf2d13a, 0x3fd0e8, 0xe85fb5, 0x4a7cff][k] }), -120 + k * 34, 24, 66.5));
+    }
+    for (let r = 0; r < 5; r++) grp.add(box(10, 12, 4, M.black, 38, 40 + r * 18, 66));
+    const handle = new THREE.Mesh(new THREE.TorusGeometry(70, 5, 10, 40, Math.PI), M.black); handle.position.set(0, 150, 0); handle.rotation.y = Math.PI / 2; handle.rotation.z = 0; grp.add(handle);
+    for (const fx of [-130, 130]) for (const fz of [-50, 50]) grp.add(cyl(7, 4, M.black, fx, -4, fz));
+    const glass = new THREE.Mesh(new THREE.PlaneGeometry(164, 104), new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.08, roughness: 0.05, metalness: 0, clearcoat: 1 })); glass.position.set(-55, 80, 66.4); grp.add(glass);
     grp.position.set(-305, Y, zc - 70);
     grp.rotation.y = 0.5;
     g.add(grp);
@@ -430,6 +445,13 @@ export function buildBench(o) {
     mm.add(lcd);
     const dial = cyl(22, 5, M.dark, 0, 38, 20);
     mm.add(dial);
+    // detail: grey rubber holster, ticked rotary dial with a pointer, probe jacks, function keys
+    mm.add(rbox(94, 30, 176, 14, new THREE.MeshStandardMaterial({ color: 0x3a3d42, roughness: 0.9 }), 0, -1, 0));
+    const ticks = new THREE.Mesh(new THREE.CircleGeometry(30, 40), new THREE.MeshBasicMaterial({ map: canvasTex(128, 128, (x) => { x.fillStyle = "#16181b"; x.fillRect(0, 0, 128, 128); x.strokeStyle = "#d9d9d9"; x.lineWidth = 2; for (let a = 0; a < 12; a++) { const t = a / 12 * Math.PI * 2; x.beginPath(); x.moveTo(64 + Math.cos(t) * 50, 64 + Math.sin(t) * 50); x.lineTo(64 + Math.cos(t) * 60, 64 + Math.sin(t) * 60); x.stroke(); } }) }));
+    ticks.rotation.x = -Math.PI / 2; ticks.position.set(0, 36.3, 20); mm.add(ticks);
+    mm.add(box(3, 2, 20, new THREE.MeshBasicMaterial({ color: 0xf2f2f2 }), 0, 41, 12));
+    for (const [jx, col] of [[-27, 0x1b1b1d], [-9, 0x1b1b1d], [9, 0xc23b32], [27, 0xc23b32]]) { mm.add(cyl(5.5, 2, new THREE.MeshStandardMaterial({ color: col, roughness: 0.4 }), jx, 35, 62)); mm.add(cyl(2.4, 2.2, M.black, jx, 35.5, 62)); }
+    for (let k = 0; k < 4; k++) mm.add(box(14, 2.5, 7, new THREE.MeshStandardMaterial({ color: k % 2 ? 0x2f6fb3 : 0x6b6f76, roughness: 0.5 }), -27 + k * 18, 35.5, -12));
     mm.position.set(-425, Y, zc + 125);
     mm.rotation.y = 0.35;
     g.add(mm);

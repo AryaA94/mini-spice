@@ -129,7 +129,7 @@ if (!lite && tier === 0) {
   const target = new THREE.WebGLRenderTarget(innerWidth * dpr, innerHeight * dpr, { type: THREE.HalfFloatType, samples: 4 });
   composer = new EffectComposer(renderer, target);
   composer.addPass(new RenderPass(scene, camera));
-  composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.45, 0.45, 0.92));
+  composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.28, 0.4, 0.96));
   // tilt-shift: a soft blur toward the top and bottom of the frame, so the
   // bench reads like a miniature and the eye goes to the board
   for (const dir of [[1, 0], [0, 1]]) {
