@@ -4,6 +4,11 @@
 
 import * as THREE from "./three.module.min.js";
 import { OrbitControls } from "./OrbitControls.js";
+import { EffectComposer } from "./post/EffectComposer.js";
+import { RenderPass } from "./post/RenderPass.js";
+import { UnrealBloomPass } from "./post/UnrealBloomPass.js";
+import { OutputPass } from "./post/OutputPass.js";
+import { ShaderPass } from "./post/ShaderPass.js";
 import { RoomEnvironment } from "./RoomEnvironment.js";
 import { setLite, toonMat, outlineGroup, outlineChildren, outlineBox, setOutlinesVisible, setOutlineColor, INK } from "./toon.js";
 import { buildBench } from "./bench.js";
@@ -68,7 +73,7 @@ renderer.setPixelRatio(dpr);
 // flat colours: no tone mapping, no environment map, no post-processing passes
 renderer.shadowMap.enabled = tier < 1;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 0.95;
+renderer.toneMappingExposure = 1.05;
 renderer.shadowMap.type = lite ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap; // shadows only redraw on demand
 // shadows only move when something casting them moves, so they are redrawn on
 // demand (markShadows) instead of every frame
@@ -82,7 +87,7 @@ scene.background = new THREE.Color(BG);
 scene.fog = new THREE.Fog(BG, 750, 1900);
 const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-scene.environmentIntensity = 0.32;
+scene.environmentIntensity = 0.5;
 const BENCH_Y = -62; // bench top, under the vise
 
 const camera = new THREE.PerspectiveCamera(30, 1, 5, 5000);
@@ -96,13 +101,16 @@ scene.add(new THREE.HemisphereLight(0xfff3e4, 0x1b1622, 0.45));
 const rim = new THREE.DirectionalLight(0xa58bff, 0.35);
 rim.position.set(220, 140, -240);
 scene.add(rim);
+// a warm desk-lamp pool over the board, the way a real bench is lit
+const lampPool = new THREE.SpotLight(0xffc98a, lite ? 0 : 420000, 1400, 0.55, 0.65, 2);
+lampPool.position.set(220, 520, STOCK_ZC - 120); lampPool.target.position.set(0, 0, STOCK_ZC); scene.add(lampPool, lampPool.target);
 const key = new THREE.DirectionalLight(0xfff0dc, 2.3);
 key.position.set(-150, 320, 190);
 key.castShadow = true;
 {
   // desktop: shadows across the near bench too; phones: just the plate
   const half = lite ? Math.max(STOCK.x[1] - STOCK.x[0], STOCK_D) / 2 + 60 : 470;
-  key.shadow.mapSize.set(lite ? 1024 : 1536, lite ? 1024 : 1536);
+  key.shadow.mapSize.set(lite ? 1024 : 2048, lite ? 1024 : 2048); key.shadow.radius = 4;
   Object.assign(key.shadow.camera, { left: -half, right: half, top: half, bottom: -half, near: 50, far: 1200 });
   key.position.z += STOCK_ZC;
   key.target.position.set(0, 0, STOCK_ZC);
@@ -111,6 +119,40 @@ key.castShadow = true;
 key.shadow.bias = -0.0008;
 key.shadow.normalBias = 1.2;
 scene.add(key);
+
+// bloom on the LEDs and screens, tilt-shift depth of field on the bench; desktop only, dropped if frames get slow
+// bloom makes the LEDs, traces and screens glow; skipped on phones
+let composer = null;
+const tiltPasses = [];
+if (!lite && tier === 0) {
+  // the composer's own target needs MSAA, or edges come out jagged
+  const target = new THREE.WebGLRenderTarget(innerWidth * dpr, innerHeight * dpr, { type: THREE.HalfFloatType, samples: 4 });
+  composer = new EffectComposer(renderer, target);
+  composer.addPass(new RenderPass(scene, camera));
+  composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.45, 0.45, 0.92));
+  // tilt-shift: a soft blur toward the top and bottom of the frame, so the
+  // bench reads like a miniature and the eye goes to the board
+  for (const dir of [[1, 0], [0, 1]]) {
+    const pass = new ShaderPass({
+      uniforms: { tDiffuse: { value: null }, delta: { value: new THREE.Vector2() }, dir: { value: new THREE.Vector2(...dir) }, focus: { value: 0.53 }, band: { value: 0.27 } },
+      vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+      fragmentShader: `uniform sampler2D tDiffuse; uniform vec2 delta; uniform vec2 dir; uniform float focus; uniform float band; varying vec2 vUv;
+        void main(){
+          float k = smoothstep(band, band + 0.32, abs(vUv.y - focus));
+          vec2 st = dir * delta * 2.4 * k;
+          vec4 c = texture2D(tDiffuse, vUv) * 0.2270270;
+          c += (texture2D(tDiffuse, vUv + st * 1.3846) + texture2D(tDiffuse, vUv - st * 1.3846)) * 0.3162162;
+          c += (texture2D(tDiffuse, vUv + st * 3.2308) + texture2D(tDiffuse, vUv - st * 3.2308)) * 0.0702703;
+          gl_FragColor = c;
+        }`,
+    });
+    tiltPasses.push(pass);
+    composer.addPass(pass);
+  }
+  composer.addPass(new OutputPass());
+}
+
+
 
 /* camera framing: the view direction stays fixed, the distance fits the width */
 const OVERVIEW_DIR = new THREE.Vector3(0, 0.74, 0.67).normalize();
@@ -157,6 +199,7 @@ function syncBanner() {
 function resize() {
   const w = innerWidth, h = innerHeight;
   renderer.setSize(w, h, false);
+  if (composer) { composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(w, h); for (const ps of tiltPasses) ps.uniforms.delta.value.set(1 / w, 1 / h); }
   camera.aspect = w / h;
   syncBanner();
   applyViewOffset();
@@ -1974,6 +2017,7 @@ const perf = { t0: performance.now(), frames: 0, sum: 0, cool: performance.now()
 function saveGfx() { store.set("aa-gfx", JSON.stringify({ v: 3, dpr, tier })); }
 // tier 0: everything. 1: no shadows. 2: no shadows and no outlines.
 function applyTier() {
+  if (tier > 0 && composer) { composer = null; tiltPasses.length = 0; }
   const shadows = tier < 1;
   if (renderer.shadowMap.enabled !== shadows) {
     renderer.shadowMap.enabled = shadows;
@@ -2118,7 +2162,7 @@ function tick(now) {
   if (state.phase === "intro" ? !lite || frameN % 2 === 0 : moving || anims.length > 0) markShadows();
   updateTags();
   if (window.__gfxFrame) window.__gfxFrame();
-  renderer.render(scene, camera);
+  if (composer && state.view !== "xray") composer.render(); else renderer.render(scene, camera);
 }
 
 /* ================= start ================= */

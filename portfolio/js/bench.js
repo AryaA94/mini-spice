@@ -179,7 +179,7 @@ export function buildBench(o) {
   RSEG = o.lite ? 2 : 3;
   const woodMap = woodTexture(!o.lite);
   woodMap.anisotropy = o.lite ? 4 : 8;
-  const top = new THREE.Mesh(new THREE.BoxGeometry(1600, 40, 1000), new THREE.MeshStandardMaterial({ map: woodMap, roughness: 0.72 }));
+  const top = new THREE.Mesh(new THREE.BoxGeometry(1600, 40, 1000), new THREE.MeshStandardMaterial({ map: woodMap, roughness: 0.62, roughnessMap: woodMap, bumpMap: woodMap, bumpScale: 0.6 }));
   top.position.set(0, Y - 20, zc);
   top.receiveShadow = true;
   g.add(top);
