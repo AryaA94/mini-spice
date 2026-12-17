@@ -72,11 +72,12 @@
   /* ---------- project cards ---------- */
   const grid = $("#grid");
   const ref = (i) => "P" + String(i + 1).padStart(2, "0");
+  const motifEl = (slug) => { if (!window.MOTIFS || !MOTIFS[slug]) return null; const d = document.createElement("span"); d.className = "card-motif"; d.setAttribute("aria-hidden", "true"); d.innerHTML = MOTIFS[slug]; return d; };
   P.forEach((p, i) => {
     const specs = (p.specs || []).slice(0, 3);
     const card = h("button", { class: "pcard card", "data-extra": p.featured ? null : "1", type: "button", "data-type": p.type, "data-slug": p.slug, "aria-label": "Open " + p.title },
       p.cover ? h("div", { class: "cover", style: "background-image:url('" + encodeURI(safe(p.cover)) + "')", role: "img", "aria-label": p.title }) : null,
-      h("div", { class: "p-top mono" }, h("span", {}, ref(i) + " · " + (p.year || "")), h("span", { class: "p-type " + p.type }, p.type)),
+      h("div", { class: "p-top mono" }, h("span", {}, ref(i) + " · " + (p.year || "")), motifEl(p.slug), h("span", { class: "p-type " + p.type }, p.type)),
       h("h3", {}, p.title),
       h("p", { class: "tag" }, p.tagline || ""),
       specs.length ? h("dl", { class: "p-specs" }, specs.map(([k, v]) => h("div", {}, h("dt", { class: "mono" }, k), h("dd", {}, v)))) : null,
@@ -151,7 +152,7 @@
     if (!q) {
       const rec = recent().map((sl) => all.find((a) => a.slug === sl)).filter(Boolean).slice(0, 3);
       const rest = all.filter((a) => !rec.includes(a)).sort((a, b) => (use[b.label] || 0) - (use[a.label] || 0));
-      items = [...rec.map((a) => Object.assign({}, a, { hint: "Recently viewed" })), ...rest];
+      items = [...rec.map((a) => Object.assign({}, a, { hint: "Recently viewed" })), ...rest].slice(0, 8);
     } else items = all.map((a) => [a, score(a, q)]).filter(([, sc]) => sc > 0).sort((x, y) => y[1] - x[1]).map(([a]) => a);
     sel = Math.min(sel, Math.max(0, items.length - 1));
     plist.replaceChildren(...items.map((a, i) => { const li = h("li", { role: "option", id: "pal-" + i, "aria-selected": String(i === sel) }, h("span", {}, a.label), h("small", {}, a.hint)); li.addEventListener("click", () => runPal(i)); li.addEventListener("pointermove", () => { if (sel !== i) { sel = i; mark(); } }); return li; }));

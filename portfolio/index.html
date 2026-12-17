@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
   <title>Arya Ananda · Electrical Engineering</title>
   <meta name="description" content="Arya Ananda, Electrical Engineering at Western. Hardware and software projects, plus a lab where you can try some of them.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -31,6 +31,7 @@
 
   <section class="hero" id="top">
     <div class="probe" id="probe" aria-hidden="true">
+      <div class="paint" id="paint"></div>
       <canvas id="probe-cv"></canvas>
       <div class="probe-hud mono"><span>PROBE</span><span id="probe-read">X 000  Y 000</span></div>
     </div>
@@ -219,9 +220,12 @@
   <noscript><p class="noscript">This page needs JavaScript. The code is at <a href="https://github.com/AryaA94">github.com/AryaA94</a>.</p></noscript>
   <script src="lenis.min.js"></script>
   <script src="projects.js"></script>
+  <script src="motifs.js"></script>
   <script src="site.js"></script>
   <script src="lab.js"></script>
   <script src="probe.js"></script>
   <script src="fx.js"></script>
+  <script src="fx2.js"></script>
+  <script type="module" src="hero-fx.js"></script>
 </body>
 </html>

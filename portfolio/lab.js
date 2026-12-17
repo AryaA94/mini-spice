@@ -22,6 +22,7 @@
   const tabs = $$('[role="tab"]'), panes = { spice: $("#pane-spice"), path: $("#pane-path"), rc: $("#pane-rc"), cube: $("#pane-cube") };
   const inits = {};
   function openTab(name, focus) {
+    try { localStorage.setItem("aa-lab-tab", name); } catch (e) {}
     tabs.forEach((t) => { const on = t.id === "tab-" + name; t.setAttribute("aria-selected", String(on)); t.tabIndex = on ? 0 : -1; if (on && focus) t.focus(); });
     for (const k in panes) panes[k].hidden = k !== name;
     if (!inits[name]) { inits[name] = true; init[name](); }
@@ -51,21 +52,26 @@
     "Voltage divider": "* out = 5 V x 2k / (1k + 2k)\nV1 in 0 5\nR1 in out 1k\nR2 out 0 2k\n.tran 10u 1m",
   };
   const num = (t) => { const m = String(t).trim().toLowerCase().match(/^(-?\d*\.?\d+(?:e[-+]?\d+)?)(meg|g|k|m|u|n|p|f)?[a-z]*$/); if (!m) throw new Error("Can't read the value '" + t + "'."); return +m[1] * ({ g: 1e9, meg: 1e6, k: 1e3, m: 1e-3, u: 1e-6, n: 1e-9, p: 1e-12, f: 1e-15 }[m[2]] || 1); };
+  function levd(a, b) { const m = a.length, n = b.length; let prev = Array.from({ length: n + 1 }, (_, j) => j); for (let i = 1; i <= m; i++) { const cur = [i]; for (let j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = cur; } return prev[n]; }
+  const bad = (msg, line, fix) => Object.assign(new Error((line ? "Line " + line + ": " : "") + msg), { line, fix });
   function simulate(text) {
     const els = [], nodes = new Map([["0", 0], ["gnd", 0]]); let step = 0, stop = 0;
     const node = (n) => { n = n.toLowerCase(); if (!nodes.has(n)) nodes.set(n, nodes.size - 1); return nodes.get(n); };
+    let ln = 0;
     for (const raw of text.split(/\r?\n/)) {
-      const line = raw.replace(/;.*$/, "").trim(); if (!line || line[0] === "*") continue;
-      if (line[0] === ".") { const t = line.split(/\s+/); if (t[0].toLowerCase() === ".tran") { step = num(t[1]); stop = num(t[2]); } else if (t[0].toLowerCase() !== ".end") throw new Error("Only .tran is supported here (" + t[0] + ").");  continue; }
+      ln++; const line = raw.replace(/;.*$/, "").trim(); if (!line || line[0] === "*") continue;
+      if (line[0] === ".") { const t = line.split(/\s+/); const d = t[0].toLowerCase(); if (d === ".tran") { if (t.length < 3) throw bad(".tran needs a step and a stop time, like  .tran 10u 5m", ln); try { step = num(t[1]); stop = num(t[2]); } catch (e) { throw bad(e.message, ln); } } else if (d !== ".end") { const fixTo = levd(d, ".tran") <= 2 ? ".tran" : null; throw bad(fixTo ? "Unknown directive " + t[0] + ". Did you mean .tran?" : "Only .tran is supported here (" + t[0] + ").", ln, fixTo && { line: ln, from: t[0], to: fixTo }); } continue; }
       const t = line.split(/\s+/), kind = t[0][0].toUpperCase();
-      if (!"RCLVI".includes(kind)) throw new Error("Unknown element '" + t[0] + "'. Use R, C, L, V or I.");
-      if (t.length < 4) throw new Error("'" + t[0] + "' needs two nodes and a value.");
+      if (!"RCLVI".includes(kind)) throw bad("Unknown element '" + t[0] + "'. Use R, C, L, V or I.", ln);
+      if (t.length < 4) throw bad("'" + t[0] + "' needs two nodes and a value, like  " + t[0] + " in out 1k", ln);
       const e = { name: t[0], kind, a: node(t[1]), b: node(t[2]) }, rest = t.slice(3).join(" ");
+      try {
       const sin = rest.match(/^sin\(\s*([^)]*)\)/i);
       if (sin && (kind === "V" || kind === "I")) { const p = sin[1].split(/[\s,]+/).map(num); if (p.length < 3) throw new Error("SIN needs offset, amplitude and frequency."); e.fn = (tt) => p[0] + p[1] * Math.sin(2 * Math.PI * p[2] * tt); }
       else { e.v = num(t[3]); e.fn = () => e.v; }
       if ((kind === "R" || kind === "C" || kind === "L") && !(e.v > 0)) throw new Error(t[0] + " must be positive.");
       els.push(e);
+      } catch (err) { throw err.line ? err : bad(err.message, ln); }
     }
     if (!els.length) throw new Error("Add some elements to the netlist.");
     if (!(step > 0) || !(stop > 0)) throw new Error("Add a line like  .tran 10u 5m  (step, stop time).");
@@ -104,8 +110,12 @@
     Object.keys(NETS).forEach((n) => sel.append(h("option", { value: n }, n)));
     src.value = NETS[sel.value];
     function run() {
-      try { res = simulate(src.value); $("#sp-warn").textContent = ""; }
-      catch (e) { res = null; $("#sp-warn").textContent = e.message; }
+      try { res = simulate(src.value); $("#sp-warn").replaceChildren(); }
+      catch (e) {
+        res = null; const w = $("#sp-warn"); w.replaceChildren(e.message);
+        if (e.line) { w.append(" ", h("button", { type: "button", class: "linkbtn", onclick: () => { const ls = src.value.split("\n"); let pos = 0; for (let i = 0; i < e.line - 1; i++) pos += ls[i].length + 1; src.focus(); src.setSelectionRange(pos, pos + ls[e.line - 1].length); } }, "Show line")); }
+        if (e.fix) w.append(" ", h("button", { type: "button", class: "linkbtn", onclick: () => { const ls = src.value.split("\n"); ls[e.fix.line - 1] = ls[e.fix.line - 1].replace(e.fix.from, e.fix.to); src.value = ls.join("\n"); run(); } }, "Fix it"));
+      }
       if (res) {
         $("#sp-legend").replaceChildren(...res.names.map((n, i) => h("span", {}, h("i", { style: "background:" + TRACE[i % TRACE.length] }), "v(" + n + ")")));
         $("#sp-stats").replaceChildren(...dl(res.names.slice(0, 4).map((n, i) => ["v(" + n + ") at end", si(res.V[i][res.V[i].length - 1], "V")]).concat([["Run time", si(res.stop, "s")]])));
@@ -442,12 +452,16 @@ G0 X0 Y0`,
     $("#cube-copy").addEventListener("click", () => window.AA.copy(cubeText(), "C array copied"));
     const cv = $("#cube-cv");
     cv.addEventListener("pointerdown", (e) => { cv.setPointerCapture(e.pointerId); cube.drag = { x: e.clientX, y: e.clientY }; });
-    cv.addEventListener("pointermove", (e) => { if (!cube.drag) return; cube.rot += (e.clientX - cube.drag.x) * .01; cube.tilt = Math.max(-1.2, Math.min(1.2, cube.tilt + (e.clientY - cube.drag.y) * .01)); cube.drag = { x: e.clientX, y: e.clientY }; cubeDraw(); });
-    const end = () => { cube.drag = null; }; cv.addEventListener("pointerup", end); cv.addEventListener("pointercancel", end);
+    cv.addEventListener("pointermove", (e) => { if (!cube.drag) return; cube.rot += (e.clientX - cube.drag.x) * .01; cube.raw = (cube.raw === undefined ? cube.tilt : cube.raw) + (e.clientY - cube.drag.y) * .01; cube.tilt = cube.raw > 1.2 ? 1.2 + (cube.raw - 1.2) * .28 : cube.raw < -1.2 ? -1.2 + (cube.raw + 1.2) * .28 : cube.raw; cube.drag = { x: e.clientX, y: e.clientY }; cubeDraw(); });
+    const end = () => {
+      cube.drag = null; const lim = Math.max(-1.2, Math.min(1.2, cube.tilt));
+      if (Math.abs(cube.tilt - lim) > .002 && !reduce) { const t0 = cube.tilt, st = performance.now(); const back = (now) => { const k = Math.min(1, (now - st) / 520), s = 1 - Math.pow(1 - k, 3) * Math.cos(k * 7) ; cube.tilt = t0 + (lim - t0) * (1 - (1 - k) * (1 - k) * Math.cos(k * 9)); cube.raw = cube.tilt; cubeDraw(); if (k < 1) requestAnimationFrame(back); else { cube.tilt = lim; cube.raw = lim; cubeDraw(); } }; requestAnimationFrame(back); } else { cube.tilt = lim; cube.raw = lim; }
+    }; cv.addEventListener("pointerup", end); cv.addEventListener("pointercancel", end);
     // a small starter pattern so it isn't empty: the four vertical edges lit
     for (const l of [0, 1, 2]) for (const [r, c] of [[0, 0], [0, 2], [2, 0], [2, 2]]) cube.frames[0][idxOf(l, r, c)] = 1;
     redraw.cube = () => { cubeDraw(); }; cubeUI();
   };
 
-  openTab("spice");
+  let first = "spice"; try { const sv = localStorage.getItem("aa-lab-tab"); if (sv && panes[sv]) first = sv; } catch (e) {}
+  openTab(first);
 })();

@@ -384,3 +384,56 @@ body { background: radial-gradient(900px 500px at 12% -8%, rgba(109, 63, 196, .1
 .grid:not(.all) .pcard[data-extra] { display: none; }
 #pal-list li.none { cursor: default; color: var(--ink-3); display: block; }
 #pal-list li.none button { color: var(--acc); background: none; border: 0; cursor: pointer; font: inherit; text-decoration: underline; text-underline-offset: 3px; }
+
+/* per-project motif */
+.pghead { position: relative; }
+.motif { position: absolute; right: 0; top: 0; width: clamp(140px, 22vw, 260px); opacity: .9; pointer-events: none; }
+.motif svg { width: 100%; height: auto; overflow: visible; }
+.m-line { fill: none; stroke: var(--acc); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.m-line.alt { stroke: var(--cu); } .m-line.alt2 { stroke: #8fd3b6; }
+.m-axis { fill: none; stroke: var(--line-2); stroke-width: 1.2; }
+.m-dot { fill: var(--cu); } .m-line.draw { stroke-dasharray: 300; stroke-dashoffset: 300; animation: mdraw 3.2s var(--ease) infinite; } .draw.slow { animation-duration: 5s; }
+@keyframes mdraw { 0% { stroke-dashoffset: 300; } 60%, 100% { stroke-dashoffset: 0; } }
+.grow { transform-box: fill-box; transform-origin: center; animation: mgrow 4s ease-in-out infinite; } @keyframes mgrow { 0% { transform: scaleY(.25); } 100% { transform: scaleY(1.25); } }
+.scroll { animation: mscroll 2.4s linear infinite; } .scroll.slow { animation-duration: 5s; } @keyframes mscroll { to { transform: translateX(-50px); } }
+.m-led { fill: var(--acc); opacity: .15; animation: mled 1.8s ease-in-out infinite; } @keyframes mled { 40% { opacity: 1; } }
+.m-px { fill: var(--ink); opacity: .08; animation: mpx 2.4s steps(2) infinite; } @keyframes mpx { 50% { opacity: .75; } }
+.m-frame { fill: none; stroke: var(--acc); stroke-width: 2; animation: mframe 2.4s linear infinite; } @keyframes mframe { to { transform: translateX(208px); } }
+.m-bar { fill: var(--line-2); } .m-bar.small { fill: var(--acc); transform-box: fill-box; transform-origin: bottom; animation: mbar 3.6s var(--ease) infinite alternate; } @keyframes mbar { from { transform: scaleY(1); } to { transform: scaleY(.28); } }
+.m-fill { fill: var(--acc); transform-box: fill-box; transform-origin: left; animation: mfill 4.4s linear infinite; } @keyframes mfill { 0% { transform: scaleX(0); } 40% { transform: scaleX(.42); } 55% { transform: scaleX(.42); } 100% { transform: scaleX(1); } }
+.m-ring { fill: none; stroke: var(--acc); stroke-width: 1.6; transform-box: fill-box; transform-origin: center; animation: mring 2.4s ease-out infinite; } .m-ring.r2 { animation-delay: 1.2s; } @keyframes mring { from { transform: scale(1); opacity: 1; } to { transform: scale(4); opacity: 0; } }
+.m-pin { fill: var(--cu); animation: mpin 2.4s var(--ease) infinite; } @keyframes mpin { 0% { transform: translateY(-30px); opacity: 0; } 40%, 100% { transform: none; opacity: 1; } }
+.m-tile { fill: none; stroke: var(--acc); stroke-width: 2; transform-box: fill-box; transform-origin: center; animation: mtile 2.4s var(--ease) infinite; } @keyframes mtile { 0%, 100% { transform: scale(.7); opacity: .3; } 40% { transform: scale(1); opacity: 1; } }
+.m-snow { fill: var(--ink); opacity: .8; animation: msnow 2.8s linear infinite; } @keyframes msnow { from { transform: translateY(0); } to { transform: translateY(90px); opacity: 0; } }
+.spin { transform-origin: 50px 50px; animation: mspin 8s linear infinite; } .m-gear { fill: var(--acc); } @keyframes mspin { to { transform: rotate(360deg); } }
+.tool, .sweep, .follow, .sink { offset-rotate: 0deg; }
+.tool { offset-path: path("M20 20H140V80H20Z"); animation: moff 5s linear infinite; } .sweep { offset-path: path("M10 70 C 50 70, 70 28, 100 26 S 150 30, 190 74"); animation: moff 3.2s ease-in-out infinite alternate; }
+.follow { offset-path: path("M10 70 C 50 70, 60 20, 100 30 S 150 90, 190 40"); animation: moff 4s linear infinite; }
+.sink { animation: msink 3.4s ease-in infinite; } @keyframes msink { from { transform: translateY(14px); } to { transform: translateY(86px); } }
+@keyframes moff { from { offset-distance: 0%; } to { offset-distance: 100%; } }
+
+/* ui pass */
+.paint { position: absolute; inset: -4%; z-index: 0; opacity: 0; pointer-events: none; } .paint.ready { opacity: 1; }
+.probe canvas { z-index: 1; }
+.card-motif { display: block; width: 76px; height: 26px; opacity: .85; } .card-motif svg { width: 100%; height: 100%; overflow: visible; }
+.card-motif *, .card-motif svg * { animation-play-state: paused; }
+.pcard:hover .card-motif *, .pcard:focus-visible .card-motif * { animation-play-state: running; }
+.card-motif .m-line.draw { animation: none; stroke-dashoffset: 0; } .pcard:hover .card-motif .m-line.draw { animation: mdraw 3.2s var(--ease) infinite; }
+.card-motif .m-axis { stroke-width: 2; } .card-motif .m-line { stroke-width: 3.4; } .card-motif .m-px { opacity: .35; }
+.p-top { gap: 12px; } .p-top .card-motif { margin-left: auto; } .p-top .p-type { flex: none; }
+.name .ch { display: inline-block; transition: transform .45s var(--ease); will-change: transform; }
+.name:hover > span:first-child, .name:hover > span:last-child { transform: none; }
+.sq { animation: sq .5s var(--spring); } @keyframes sq { 25% { transform: scale(1.16, .8); } 55% { transform: scale(.93, 1.08); } 80% { transform: scale(1.03, .98); } }
+.btn.hold { position: relative; overflow: hidden; } .btn.hold::after { content: ""; position: absolute; inset: 0; background: rgba(139, 92, 246, .35); transform: scaleX(0); transform-origin: left; pointer-events: none; }
+.btn.hold.holding::after { transform: scaleX(1); transition: transform .65s linear; } .btn.hold:not(.holding)::after { transition: transform .2s; }
+.tip { display: flex; align-items: center; gap: 12px; margin: 14px 22px 0; width: fit-content; max-width: calc(100% - 44px); padding: 6px 6px 6px 14px; border-radius: 999px; border: 1px solid rgba(139, 92, 246, .45); background: rgba(139, 92, 246, .12); font-size: 13.5px; transition: opacity .4s, transform .4s var(--ease); animation: arrive .8s var(--ease); }
+.tip.gone { opacity: 0; transform: translateY(-6px); } .tip button { padding: 4px 12px; border-radius: 999px; background: var(--acc-fill); color: #fff; border: 0; cursor: pointer; font: inherit; font-size: 12.5px; }
+.linkbtn { background: none; border: 0; padding: 0; margin-left: 6px; color: var(--acc); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; font: inherit; }
+.portrait { cursor: pointer; } .portrait::after { content: "Move over the photo · click to scatter"; }
+.portrait .burst { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; image-rendering: pixelated; } .portrait.bursting img { opacity: .25; transition: opacity .3s; }
+.block-head.rv h2 { clip-path: inset(0 0 100% 0); transform: translateY(30px); transition: clip-path 1.1s var(--ease), transform 1.1s var(--ease); }
+.block-head.rv.in h2 { clip-path: inset(-25% 0 -25% 0); transform: none; }
+.grid:has(.pcard:hover) .pcard:not(:hover) { opacity: .5; filter: saturate(.6); } .pcard { transition: transform .7s var(--ease), border-color .4s, background-color .4s, opacity .45s, filter .45s; }
+.rail-nav a { min-height: 44px; align-items: center; } .filters button { min-height: 40px; } .tabs button { min-height: 44px; }
+@media (pointer: coarse) { .btn, .btn.small, .filters button, .seg button { min-height: 44px; } .led { min-width: 44px; } }
+.btn:active, .filters button:active, .tabs button:active, .rail-nav a:active { transition-duration: .08s; }
