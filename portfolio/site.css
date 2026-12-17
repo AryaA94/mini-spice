@@ -437,3 +437,5 @@ body { background: radial-gradient(900px 500px at 12% -8%, rgba(109, 63, 196, .1
 .rail-nav a { min-height: 44px; align-items: center; } .filters button { min-height: 40px; } .tabs button { min-height: 44px; }
 @media (pointer: coarse) { .btn, .btn.small, .filters button, .seg button { min-height: 44px; } .led { min-width: 44px; } }
 .btn:active, .filters button:active, .tabs button:active, .rail-nav a:active { transition-duration: .08s; }
+
+.portrait .pz { position: absolute; inset: 0; }

@@ -3,7 +3,7 @@
 // contribution {mine:[], team:[]}, links, todo. featured:true projects show first; the rest sit under "Show more".
 window.PROFILE = {
   "name": "Arya Ananda",
-  "role": "Electrical Engineering · Western University",
+  "role": "Electrical Engineering + AI · Western University",
   "location": "London, Ontario",
   "mascot": "",
   "intro": "Electrical engineering student at Western. I build hardware that senses things and software that makes sense of it. This is everything I've made so far.",
@@ -31,7 +31,7 @@ window.PROFILE = {
   "photo": "img/arya.png",
   "log": [
     {
-      "title": "Electrical Engineering",
+      "title": "Electrical Engineering with an AI focus",
       "org": "Western University",
       "dates": "[Start year] to present",
       "body": "Studying electrical engineering. Outside class I build hardware and the software around it."

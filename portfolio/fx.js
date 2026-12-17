@@ -110,7 +110,7 @@
       const w = box.clientWidth, hh = box.clientHeight, cell = 3, cw = Math.ceil(w / cell), ch = Math.ceil(hh / cell);
       const c = document.createElement("canvas"); c.width = cw; c.height = ch; c.className = "lens"; const x = c.getContext("2d");
       const s = Math.max(cw / img.naturalWidth, ch / img.naturalHeight), dw = img.naturalWidth * s, dh = img.naturalHeight * s;
-      x.drawImage(img, (cw - dw) / 2, (ch - dh) * 0.2, dw, dh);
+      x.drawImage(img, (cw - dw) / 2, (ch - dh) * 0.5, dw, dh);
       const d = x.getImageData(0, 0, cw, ch), g = new Float32Array(cw * ch);
       for (let i = 0; i < g.length; i++) g[i] = 0.299 * d.data[i * 4] + 0.587 * d.data[i * 4 + 1] + 0.114 * d.data[i * 4 + 2];
       for (let y = 0; y < ch; y++) for (let xx = 0; xx < cw; xx++) { // Floyd-Steinberg

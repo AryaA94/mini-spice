@@ -91,3 +91,7 @@ dropped if frames are slow, and the level that worked is remembered.
 - `board.html` + `board.css` + `js/`: the 3D workbench (machining intro, pick-and-place, explore the board), restyled dark purple.
 - `projects.js`: all text content. `work.html` redirects to the projects list.
 - `vercel.json`: static site, security headers only. Import the repo in Vercel with no build step.
+
+## Credits
+
+- Portrait depth map: Depth Anything V2 Small (Apache-2.0), run once offline. The 3D photo and grain-gradient code come from the charles-hero-effects kit (hero-kit/, Paper Shaders under Apache-2.0, LICENSE and NOTICE kept in hero-kit/vendor).
