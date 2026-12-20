@@ -97,7 +97,7 @@ window.PROJECTS = [
       ],
       [
         "Analyses",
-        "DC · Transient (backward Euler) · AC sweep"
+        "DC \u00b7 Transient (backward Euler) \u00b7 AC sweep"
       ],
       [
         "Elements",
@@ -113,7 +113,7 @@ window.PROJECTS = [
       ],
       [
         "Targets",
-        "CLI · WebAssembly"
+        "CLI \u00b7 WebAssembly"
       ]
     ],
     "sections": [
@@ -194,7 +194,7 @@ window.PROJECTS = [
     "tagline": "An ESP32 vibration sensor that predicts when a CNC cutting tool is wearing out.",
     "type": "hardware",
     "year": 2026,
-    "status": "In progress · Phase 2",
+    "status": "In progress \u00b7 Phase 2",
     "role": "Hardware + firmware",
     "tags": [
       "ESP32",
@@ -210,7 +210,7 @@ window.PROJECTS = [
       ],
       [
         "Sensor",
-        "ADXL345 3-axis accelerometer, I²C"
+        "ADXL345 3-axis accelerometer, I\u00b2C"
       ],
       [
         "Sampling",
@@ -222,7 +222,7 @@ window.PROJECTS = [
       ],
       [
         "Output",
-        "SSD1306 OLED · green / red LEDs · SD card CSV log"
+        "SSD1306 OLED \u00b7 green / red LEDs \u00b7 SD card CSV log"
       ],
       [
         "Next",
@@ -258,7 +258,7 @@ window.PROJECTS = [
         "steps": [
           [
             "ADXL345",
-            "3-axis accelerometer over I²C"
+            "3-axis accelerometer over I\u00b2C"
           ],
           [
             "ESP32",
@@ -278,8 +278,96 @@ window.PROJECTS = [
     "featured": true
   },
   {
+    "slug": "modular-box-fan",
+    "title": "Modular box fan",
+    "type": "hardware",
+    "year": 2026,
+    "featured": true,
+    "onBoard": false,
+    "status": "CAD complete",
+    "role": "Personal project",
+    "tagline": "A modular box fan designed in Onshape, with a swappable front cover.",
+    "tags": [
+      "Onshape",
+      "CAD",
+      "Assembly design",
+      "Mechanical design"
+    ],
+    "summary": "A box fan modelled as a full Onshape assembly: a case body, a swappable front cover with a triangle grille, a fan wheel and mount, a drive motor and a push button. The cover is held on so it can be changed for a different design.",
+    "specs": [
+      [
+        "Tool",
+        "Onshape (assembly with separate Part Studios for the case body, front cover and parts)"
+      ],
+      [
+        "Assembly",
+        "65 instances, 18 mates"
+      ],
+      [
+        "Mate types",
+        "Fasten, revolute, cylindrical and slider mates for the fan, motor and button"
+      ],
+      [
+        "Cover",
+        "Triangle grille pattern with a raised logo"
+      ],
+      [
+        "Case",
+        "Slotted vents on the back, a push button and a corner screw mounts"
+      ]
+    ],
+    "sections": [
+      {
+        "heading": "How it is built",
+        "body": "The model is split into Part Studios (Case_Body, Front_Cover, Parts_for_Assembly) and brought together in one assembly. Mates fasten the motor, fan and button in place, and a revolute mate lets the fan wheel turn."
+      }
+    ],
+    "figures": [
+      {
+        "type": "image",
+        "src": "img/boxfan-30.png",
+        "caption": "Front cover seen from the front: a grid of triangle cut-outs with a raised logo.",
+        "after": "overview"
+      },
+      {
+        "type": "image",
+        "src": "img/boxfan-28.png",
+        "caption": "Exploded view with the cover off, showing the fan wheel and mounting inside the case body.",
+        "after": "approach"
+      },
+      {
+        "type": "image",
+        "src": "img/boxfan-31.png",
+        "caption": "The assembled fan at an angle.",
+        "after": "approach"
+      },
+      {
+        "type": "image",
+        "src": "img/boxfan-29.png",
+        "caption": "Side view: the cover is a thin plate and the case is the deep part, with the button on the side.",
+        "after": "approach"
+      },
+      {
+        "type": "image",
+        "src": "img/boxfan-27.png",
+        "caption": "Back of the case: slotted vent openings, a push button, and the fan visible through the slots.",
+        "after": "approach"
+      }
+    ],
+    "results": [],
+    "links": [],
+    "todo": [
+      "What it is for and why you built it",
+      "Is it a class project or personal, and solo or with a team",
+      "How the fan is powered and switched on",
+      "Why it is modular: what swaps, and how the cover is held on",
+      "Anything measured or tested (airflow, noise, print or fit)",
+      "What you would change next time"
+    ]
+  },
+  {
     "slug": "led-matrix",
-    "title": "3×3×3 LED cube",
+    "title": "3\u00d73\u00d73 LED cube",
     "tagline": "27 LEDs in a cube, driven by an Arduino Uno through multiplexing.",
     "type": "hardware",
     "year": 2026,
@@ -301,7 +389,7 @@ window.PROJECTS = [
       ],
       [
         "LEDs",
-        "27 (3 layers × 9 columns)"
+        "27 (3 layers \u00d7 9 columns)"
       ],
       [
         "Addressing",
@@ -341,7 +429,7 @@ window.PROJECTS = [
         "hero": true,
         "type": "image",
         "src": "img/led-matrix.jpg",
-        "caption": "The 3×3×3 LED cube built on perfboard."
+        "caption": "The 3\u00d73\u00d73 LED cube built on perfboard."
       }
     ],
     "featured": true
@@ -371,7 +459,7 @@ window.PROJECTS = [
       ],
       [
         "Display",
-        "WeAct Studio 4.2 inch e-paper, 400 × 300 px, SPI"
+        "WeAct Studio 4.2 inch e-paper, 400 \u00d7 300 px, SPI"
       ],
       [
         "Input",
@@ -379,7 +467,7 @@ window.PROJECTS = [
       ],
       [
         "Power",
-        "Own 12V to 5V buck converter PCB, TI TPS54302, 44 × 22 mm"
+        "Own 12V to 5V buck converter PCB, TI TPS54302, 44 \u00d7 22 mm"
       ],
       [
         "Software",
@@ -387,7 +475,7 @@ window.PROJECTS = [
       ],
       [
         "Case",
-        "About 135 × 84 × 31 mm, PLA, prints without supports"
+        "About 135 \u00d7 84 \u00d7 31 mm, PLA, prints without supports"
       ],
       [
         "Refresh times",
@@ -401,11 +489,11 @@ window.PROJECTS = [
       },
       {
         "heading": "Hardware",
-        "body": "A Raspberry Pi Zero WH drives a WeAct Studio 4.2 inch e-paper module (400 × 300 pixels) over SPI. The KY-023 joystick is analog and the Pi has no analog inputs, so it goes through an ADS1115 16-bit ADC over I2C. Press is play/pause, left and right are previous and next, up and down change volume or mode, and a long hold shuts down."
+        "body": "A Raspberry Pi Zero WH drives a WeAct Studio 4.2 inch e-paper module (400 \u00d7 300 pixels) over SPI. The KY-023 joystick is analog and the Pi has no analog inputs, so it goes through an ADS1115 16-bit ADC over I2C. Press is play/pause, left and right are previous and next, up and down change volume or mode, and a long hold shuts down."
       },
       {
         "heading": "Power board",
-        "body": "A 12V to 5V buck converter I designed in Altium Designer to replace an off-the-shelf converter cable. It uses a TI TPS54302 regulator with a 10 µH inductor and follows TI's 5V reference design. The board is 44 × 22 mm and I soldered it by hand. I followed the datasheet's layout rules: input capacitors tight to VIN and a short switch node."
+        "body": "A 12V to 5V buck converter I designed in Altium Designer to replace an off-the-shelf converter cable. It uses a TI TPS54302 regulator with a 10 \u00b5H inductor and follows TI's 5V reference design. The board is 44 \u00d7 22 mm and I soldered it by hand. I followed the datasheet's layout rules: input capacitors tight to VIN and a short switch node."
       },
       {
         "heading": "Software",
@@ -413,7 +501,7 @@ window.PROJECTS = [
       },
       {
         "heading": "Enclosure",
-        "body": "A two-part case: a front body and a flat back lid, held together by six small magnets and a locating lip. It is about 135 × 84 × 31 mm with a slim bezel around the screen, the joystick on the right side with a separate knurled collar, and shallow V-groove panel lines. All ports are on the back, and there is an optional 15 degree desk dock. I modeled it as parametric CAD in Python with CadQuery, checked it for part collisions and printability, and designed every part to print without supports. It is printed in PLA on an Ultimaker S3 at the Mississauga library, about 6 to 8 hours of printing in total."
+        "body": "A two-part case: a front body and a flat back lid, held together by six small magnets and a locating lip. It is about 135 \u00d7 84 \u00d7 31 mm with a slim bezel around the screen, the joystick on the right side with a separate knurled collar, and shallow V-groove panel lines. All ports are on the back, and there is an optional 15 degree desk dock. I modeled it as parametric CAD in Python with CadQuery, checked it for part collisions and printability, and designed every part to print without supports. It is printed in PLA on an Ultimaker S3 at the Mississauga library, about 6 to 8 hours of printing in total."
       },
       {
         "heading": "What I learned",
@@ -478,7 +566,7 @@ window.PROJECTS = [
       ],
       [
         "Tests",
-        "132 test cases · 2,824 checks"
+        "132 test cases \u00b7 2,824 checks"
       ],
       [
         "Runs",
@@ -747,7 +835,7 @@ window.PROJECTS = [
     "type": "software",
     "year": 2026,
     "status": "Design project",
-    "role": "ES1050 · Team 14",
+    "role": "ES1050 \u00b7 Team 14",
     "tags": [
       "Java",
       "Simulation",
@@ -784,7 +872,7 @@ window.PROJECTS = [
       },
       {
         "heading": "Operator dashboard",
-        "body": "A live console with routes across campus (UC → SEB, Alumni Hall, Middlesex), telemetry, a system log and a manual override when the robot gets boxed in."
+        "body": "A live console with routes across campus (UC \u2192 SEB, Alumni Hall, Middlesex), telemetry, a system log and a manual override when the robot gets boxed in."
       }
     ],
     "links": [
