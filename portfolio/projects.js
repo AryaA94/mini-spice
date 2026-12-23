@@ -341,6 +341,14 @@ window.PROJECTS = [
       {
         "heading": "Assembly",
         "body": "The provided parts (Arduino Uno, motor and shaft, fan blade, button body, cap and nut, and magnets) were assembled with fastened, revolute, cylindrical and slider mates, so the fan turns and the button sits in its cutout."
+      },
+      {
+        "heading": "Design decision: the triangle grille",
+        "body": "I chose triangles because they tile densely, and I sized every opening to fit inside the 5 mm limit so a finger can't reach the blades, while keeping enough open area for airflow."
+      },
+      {
+        "heading": "Status and what I'd change",
+        "body": "This was a CAD assignment. The model was not printed. In another iteration I'd test the grille for airflow before committing to the pattern, since the triangles reduce open area compared with the course's slotted example."
       }
     ],
     "figures": [
@@ -377,11 +385,7 @@ window.PROJECTS = [
     ],
     "results": [],
     "links": [],
-    "todo": [
-      "Why you chose the triangle grille and how you checked the 5 mm limit",
-      "Whether it was ever printed or only modelled",
-      "Anything you would change in the cover design"
-    ],
+    "todo": [],
     "dates": "ES 1050 \u00b7 2025-26",
     "team": "Solo",
     "contribution": {
