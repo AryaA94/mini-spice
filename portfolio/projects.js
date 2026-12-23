@@ -279,47 +279,68 @@ window.PROJECTS = [
   },
   {
     "slug": "modular-box-fan",
-    "title": "Modular box fan",
+    "title": "Box fan CAD assembly",
     "type": "hardware",
     "year": 2026,
     "featured": true,
     "onBoard": false,
     "status": "CAD complete",
-    "role": "Personal project",
-    "tagline": "A modular box fan designed in Onshape, with a swappable front cover.",
+    "role": "Individual assignment",
+    "tagline": "A box fan modelled and assembled in Onshape: a case body built from a technical drawing, and an original front cover designed for finger safety.",
     "tags": [
       "Onshape",
       "CAD",
       "Assembly design",
-      "Mechanical design"
+      "Mechanical design",
+      "PLA (design material)"
     ],
-    "summary": "A box fan modelled as a full Onshape assembly: a case body, a swappable front cover with a triangle grille, a fan wheel and mount, a drive motor and a push button. The cover is held on so it can be changed for a different design.",
+    "summary": "For Western Engineering's ES 1050 course I modelled a small box fan in Onshape. I built the case body from a technical drawing, designed an original front cover that keeps fingers away from the fan blades while still letting air through, and assembled everything with the provided fan parts.",
     "specs": [
       [
+        "Course",
+        "ES 1050 (2025-26), Western Engineering"
+      ],
+      [
         "Tool",
-        "Onshape (assembly with separate Part Studios for the case body, front cover and parts)"
+        "Onshape, in the course workspace"
+      ],
+      [
+        "Case body",
+        "164 \u00d7 164 mm face, 58 mm deep, PLA on the drawing"
+      ],
+      [
+        "Air vents",
+        "5 mm slots on a 10 mm repeat, from two linear patterns"
+      ],
+      [
+        "Cover attachment",
+        "8 magnets: 4 in the body corners (\u00d84.5 mm, 0.8 mm deep) and 4 in the cover"
+      ],
+      [
+        "Cover safety rule",
+        "No opening wider than 5 mm, to keep fingers out"
       ],
       [
         "Assembly",
-        "65 instances, 18 mates"
-      ],
-      [
-        "Mate types",
-        "Fasten, revolute, cylindrical and slider mates for the fan, motor and button"
-      ],
-      [
-        "Cover",
-        "Triangle grille pattern with a raised logo"
-      ],
-      [
-        "Case",
-        "Slotted vents on the back, a push button and a corner screw mounts"
+        "65 instances and 18 mates; motor, fan, button, Arduino Uno and magnets"
       ]
     ],
     "sections": [
       {
-        "heading": "How it is built",
-        "body": "The model is split into Part Studios (Case_Body, Front_Cover, Parts_for_Assembly) and brought together in one assembly. Mates fasten the motor, fan and button in place, and a revolute mate lets the fan wheel turn."
+        "heading": "The brief",
+        "body": "The assignment had three parts: model the fan's case body from a provided technical drawing (DWG 001), design and model an original front cover that protects users from touching the fan blades, and assemble all the fan parts together. The course provided a partially modelled case body and the parts needed for the assembly."
+      },
+      {
+        "heading": "Case body",
+        "body": "I completed the case body from the drawing. That meant the external geometry, the internal motor-mount standoff with its front ledge, the magnet recesses in the corners, the cutouts for the button and the cables, and the air-vent grill, plus every fillet and chamfer on the drawing. The grill is one rectangular cut patterned two ways, a feature pattern one direction and a face pattern the other, with 5 mm slots every 10 mm. Sketches were fully defined, features were named and ordered logically, and the part was recoloured and renamed."
+      },
+      {
+        "heading": "Front cover",
+        "body": "The cover matches the rectangular profile of the case and attaches with four magnets. The design goals were safety, airflow and looks: a grille of small triangular openings, none wider than 5 mm so a finger cannot reach the blades, with enough open area for air to pass, and a raised logo for visual identity."
+      },
+      {
+        "heading": "Assembly",
+        "body": "The provided parts (Arduino Uno, motor and shaft, fan blade, button body, cap and nut, and magnets) were assembled with fastened, revolute, cylindrical and slider mates, so the fan turns and the button sits in its cutout."
       }
     ],
     "figures": [
@@ -357,13 +378,23 @@ window.PROJECTS = [
     "results": [],
     "links": [],
     "todo": [
-      "What it is for and why you built it",
-      "Is it a class project or personal, and solo or with a team",
-      "How the fan is powered and switched on",
-      "Why it is modular: what swaps, and how the cover is held on",
-      "Anything measured or tested (airflow, noise, print or fit)",
-      "What you would change next time"
-    ]
+      "Why you chose the triangle grille and how you checked the 5 mm limit",
+      "Whether it was ever printed or only modelled",
+      "Anything you would change in the cover design"
+    ],
+    "dates": "ES 1050 \u00b7 2025-26",
+    "team": "Solo",
+    "contribution": {
+      "mine": [
+        "Modelled the case body from the technical drawing and completed all its features",
+        "Designed the original front cover, including the magnet holes and the grille",
+        "Assembled the fan from the provided parts with mates"
+      ],
+      "team": [
+        "The technical drawing, the partially modelled case body and the parts for assembly (Arduino Uno, motor, fan blade, button parts, magnets) came with the assignment"
+      ],
+      "teamLabel": "Provided"
+    }
   },
   {
     "slug": "led-matrix",

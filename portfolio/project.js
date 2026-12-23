@@ -49,7 +49,7 @@
   add("approach", "Design approach", [secs.approach.map(block), figsAfter("approach")]);
   add("specs", "Key specifications", [(p.specs || []).length ? h("dl", { class: "specs" }, p.specs.map(([k, v]) => h("div", {}, h("dt", { class: "mono" }, k), h("dd", {}, v)))) : null]);
   const c = p.contribution;
-  add("contribution", "My contribution", [c && c.mine && c.mine.length ? h("div", { class: "contrib" }, h("div", {}, h("h3", { class: "mono" }, "Mine"), h("ul", {}, c.mine.map((t) => h("li", {}, t)))), c.team && c.team.length ? h("div", {}, h("h3", { class: "mono" }, "Team"), h("ul", {}, c.team.map((t) => h("li", {}, t)))) : null) : null]);
+  add("contribution", "My contribution", [c && c.mine && c.mine.length ? h("div", { class: "contrib" }, h("div", {}, h("h3", { class: "mono" }, "Mine"), h("ul", {}, c.mine.map((t) => h("li", {}, t)))), c.team && c.team.length ? h("div", {}, h("h3", { class: "mono" }, c.teamLabel || "Team"), h("ul", {}, c.team.map((t) => h("li", {}, t)))) : null) : null]);
   add("results", "Testing and results", [(p.results || []).length ? h("div", { class: "stats2" }, p.results.map((r) => h("div", {}, h("b", {}, r.v), h("span", {}, r.l)))) : null, secs.results.map(block), figsAfter("results")]);
   add("limits", "Limitations and next steps", [secs.limits.map(block), figsAfter("limits")]);
   if ((p.todo || []).length) add("todo", "Still to document", [h("p", { class: "note" }, p.stub ? "This write-up is still being put together. Here is what the finished page will cover." : "Details I still need to add to this page."), h("ul", { class: "todo-list" }, p.todo.map((t) => h("li", {}, t)))]);
