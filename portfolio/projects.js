@@ -1481,7 +1481,7 @@ window.PROJECTS = [
     "tagline": "Choosing the material and shape of a Formula car's rear-wing swan mount, using SolidWorks FEA and topology studies.",
     "type": "hardware",
     "year": 2026,
-    "status": "Design study complete",
+    "status": "Used on the car",
     "tags": [
       "SolidWorks",
       "FEA",
@@ -1489,7 +1489,7 @@ window.PROJECTS = [
       "Carbon fibre",
       "Western Formula Racing"
     ],
-    "summary": "For Western Formula Racing's rear wing, my team of three compared designs and materials for the swan mount, the bracket that carries the wing's aerodynamic loads. We analysed the existing part in SolidWorks, tested a ribbed concept and a solid concept with FEA, ran a topology study, and recommended a solid carbon-fibre laminate about 3 mm thick.",
+    "summary": "For Western Formula Racing's rear wing, a friend (Anthony) and I compared designs and materials for the swan mount, the bracket that carries the wing's aerodynamic loads. We analysed the existing part in SolidWorks, tested a ribbed concept and a solid concept with FEA, ran a topology study, and recommended a solid carbon-fibre laminate about 3 mm thick. The team leads liked the design, made minor adjustments, and used it on the car, with our design as their starting point.",
     "specs": [
       [
         "Tool",
@@ -1547,21 +1547,27 @@ window.PROJECTS = [
       },
       {
         "heading": "Recommendation",
-        "body": "A solid carbon-fibre laminate. It removes the weak-core problem, spreads the load smoothly, and the ribbed cutout version showed localized strain spikes in FEA, which the team compared to the risk zones of core shear failure."
+        "body": "A solid carbon-fibre laminate. It removes the weak-core problem and spreads the load smoothly, while the ribbed cutout version showed localized strain spikes in FEA, which we compared to the risk zones of core shear failure."
+      },
+      {
+        "heading": "Outcome",
+        "body": "The Western Formula Racing leads liked the design. They took it, made some minor adjustments, and used it on the car, with our design as the starting point."
+      },
+      {
+        "heading": "Limitations",
+        "body": "This study compares static strain under two loads. It does not cover fatigue, vibration or fibre orientation, so those would be the next things to check on the final part."
       }
     ],
     "links": [],
     "todo": [
-      "Your own role: which analyses, CAD or write-up you did, versus Anthony and Luca",
-      "Is the team's '40% lower strain' figure measured against the original or between the two concepts? The slide screenshots show 2.875e-05 and 3.020e-05",
-      "What the load cases (125.4 N and -11.9 N) represent and where they came from",
-      "Whether the recommendation was adopted or built by Western Formula Racing",
-      "Any limitations: mesh size, assumed material properties, no physical test"
+      "Where the two load cases (125.4 N and -11.9 N) came from",
+      "Whether the '40% lower strain' figure compares against the original or between the two concepts (screenshots show 2.875e-05 and 3.020e-05)",
+      "What the leads changed in their minor adjustments, if you know"
     ],
     "onBoard": false,
     "dates": "Fall 2025 \u00b7 presented 2025-12-04",
-    "team": "3 (Arya, Anthony, Luca)",
-    "role": "Team project",
+    "team": "2 (Arya and Anthony)",
+    "role": "Team of two, equal split",
     "featured": true,
     "figures": [
       {
@@ -1618,7 +1624,17 @@ window.PROJECTS = [
         "v": "3.0 mm",
         "l": "recommended carbon-fibre thickness, 10 to 12 plies"
       }
-    ]
+    ],
+    "contribution": {
+      "mine": [
+        "Worked on every stage with Anthony as a pair, since the process was new to both of us: the SolidWorks models, the FEA studies, the material comparison and the presentation",
+        "Split the CAD work roughly evenly, working on it whenever we could"
+      ],
+      "team": [
+        "Anthony did the same, as an equal partner. A third teammate, Luca, left at the start of the project."
+      ],
+      "teamLabel": "Partner"
+    }
   },
   {
     "slug": "buck-converter",
