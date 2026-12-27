@@ -1478,29 +1478,147 @@ window.PROJECTS = [
   {
     "slug": "wfr-swan-mount",
     "title": "Rear wing swan mount",
-    "tagline": "CAD, SolidWorks, FEA modelling and testing of a rear wing swan mount for Western Formula Racing.",
+    "tagline": "Choosing the material and shape of a Formula car's rear-wing swan mount, using SolidWorks FEA and topology studies.",
     "type": "hardware",
     "year": 2026,
-    "status": "Write-up in progress",
+    "status": "Design study complete",
     "tags": [
       "SolidWorks",
       "FEA",
-      "CAD",
+      "Topology optimization",
+      "Carbon fibre",
       "Western Formula Racing"
     ],
-    "summary": "",
-    "specs": [],
-    "sections": [],
-    "links": [],
-    "stub": true,
-    "todo": [
-      "Problem and the loads it must carry",
-      "CAD model and design alternatives",
-      "FEA setup, mesh and results",
-      "Testing",
-      "What I did versus the wider team"
+    "summary": "For Western Formula Racing's rear wing, my team of three compared designs and materials for the swan mount, the bracket that carries the wing's aerodynamic loads. We analysed the existing part in SolidWorks, tested a ribbed concept and a solid concept with FEA, ran a topology study, and recommended a solid carbon-fibre laminate about 3 mm thick.",
+    "specs": [
+      [
+        "Tool",
+        "SolidWorks (static studies and a topology study)"
+      ],
+      [
+        "Loads applied",
+        "Two forces from the study: 125.4 N and -11.9 N, with the mounting points fixed"
+      ],
+      [
+        "Original part peak strain",
+        "5.926e-05 (AR25-03004)"
+      ],
+      [
+        "Ribbed concept peak strain",
+        "2.875e-05, concentrated at one cutout"
+      ],
+      [
+        "Solid concept peak strain",
+        "3.020e-05"
+      ],
+      [
+        "Recommended layup",
+        "Solid carbon-fibre laminate, 3.0 mm (10 to 12 plies)"
+      ],
+      [
+        "Topology study mass",
+        "3.406 kg element mass (study result)"
+      ]
     ],
-    "onBoard": false
+    "sections": [
+      {
+        "heading": "Objective",
+        "body": "Select the safest, stiffest and most reliable material for the rear-wing swan mount and arrive at the most optimal design. The requirements were high stiffness under aerodynamic loads, resistance to shear and torsion, minimal deflection, low weight, and predictable failure behaviour."
+      },
+      {
+        "heading": "Starting point",
+        "body": "We began with the existing swan mount, part AR25-03004 in the rear wing assembly, a bracket with triangular cutouts, and sketched its key dimensions in SolidWorks. Its FEA gave the baseline strain to beat."
+      },
+      {
+        "heading": "Concepts we compared",
+        "body": "We modelled a new concept in a static study, then tried an alternate, smoother solid shape. A topology study on the concept showed where material could be removed and where it had to stay,."
+      },
+      {
+        "heading": "Why not a foam-core sandwich",
+        "body": "A foam core has far lower shear strength than the carbon skins around it: the deck cites 0.8 to 1.1 MPa for the core against 70 to 90 MPa for the facesheet. Under a point load the weak core bulges, the skins separate and the panel delaminates. A solid carbon plate has no core and no core-to-skin interface, so that failure mode is gone and failure is strength-based and predictable."
+      },
+      {
+        "heading": "Carbon fibre or aluminium",
+        "body": "Carbon fibre against 6061-T6 aluminium, using the figures in our comparison: density 1.5 against 2.7 g/cc, tensile strength 900 to 1500 against 280 to 320 MPa, stiffness 125 against 69 GPa. For the swan mount that gives higher stiffness-to-weight and strength-to-weight, no plastic deformation and better fatigue resistance."
+      },
+      {
+        "heading": "Thickness",
+        "body": "We recommended 3.0 mm, about 10 to 12 plies: thick enough to carry the wing loads, thin enough to stay light, and consistent with the strain levels seen in the FEA."
+      },
+      {
+        "heading": "Recommendation",
+        "body": "A solid carbon-fibre laminate. It removes the weak-core problem, spreads the load smoothly, and the ribbed cutout version showed localized strain spikes in FEA, which the team compared to the risk zones of core shear failure."
+      }
+    ],
+    "links": [],
+    "todo": [
+      "Your own role: which analyses, CAD or write-up you did, versus Anthony and Luca",
+      "Is the team's '40% lower strain' figure measured against the original or between the two concepts? The slide screenshots show 2.875e-05 and 3.020e-05",
+      "What the load cases (125.4 N and -11.9 N) represent and where they came from",
+      "Whether the recommendation was adopted or built by Western Formula Racing",
+      "Any limitations: mesh size, assumed material properties, no physical test"
+    ],
+    "onBoard": false,
+    "dates": "Fall 2025 \u00b7 presented 2025-12-04",
+    "team": "3 (Arya, Anthony, Luca)",
+    "role": "Team project",
+    "featured": true,
+    "figures": [
+      {
+        "type": "image",
+        "src": "img/swan-initial.jpg",
+        "caption": "The existing swan mount sketched in SolidWorks inside the rear wing assembly, with its key dimensions.",
+        "after": "overview"
+      },
+      {
+        "type": "image",
+        "src": "img/swan-original-fea.jpg",
+        "caption": "FEA of the original part: equivalent strain with the mounting points fixed. Peak strain is 5.926e-05.",
+        "after": "approach"
+      },
+      {
+        "type": "image",
+        "src": "img/swan-ribbed-fea.jpg",
+        "caption": "FEA of our ribbed concept under the same loads. Peak strain is 2.875e-05, with a local hot spot near one cutout (red).",
+        "after": "approach"
+      },
+      {
+        "type": "image",
+        "src": "img/swan-solid-fea.jpg",
+        "caption": "FEA of the alternate solid shape. Strain is spread smoothly with no isolated hot spot; peak 3.020e-05.",
+        "after": "approach"
+      },
+      {
+        "type": "image",
+        "src": "img/swan-topology.jpg",
+        "caption": "Topology study: yellow and green regions must be kept, dark purple regions can be removed.",
+        "after": "approach"
+      },
+      {
+        "type": "image",
+        "src": "img/swan-evidence.jpg",
+        "caption": "Side by side: the ribbed version (top) against the solid version (bottom).",
+        "after": "results"
+      }
+    ],
+    "results": [
+      {
+        "v": "5.926e-05",
+        "l": "peak strain on the original part under the study loads"
+      },
+      {
+        "v": "2.875e-05",
+        "l": "peak strain on the ribbed concept, localized at one cutout"
+      },
+      {
+        "v": "3.020e-05",
+        "l": "peak strain on the solid concept, with no isolated hot spot"
+      },
+      {
+        "v": "3.0 mm",
+        "l": "recommended carbon-fibre thickness, 10 to 12 plies"
+      }
+    ]
   },
   {
     "slug": "buck-converter",
