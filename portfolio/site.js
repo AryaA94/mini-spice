@@ -37,6 +37,31 @@
   const cssVar = (n) => getComputedStyle(root).getPropertyValue(n).trim();
   AA.cssVar = cssVar;
 
+
+  /* ---------- smaller builds: a quiet list; each row opens in place ---------- */
+  (function builds() {
+    const list = $("#builds-list"), B = window.BUILDS || []; if (!list) return;
+    if (!B.length) { $("#builds").remove(); $$('[data-s="builds"]').forEach((a) => a.remove()); return; }
+    B.forEach((b, i) => {
+      const id = "build-" + b.slug;
+      const body = h("div", { class: "b-body", id, role: "region", "aria-label": b.title + " details", hidden: true },
+        h("p", { class: "b-sum" }, b.summary || ""),
+        b.image ? h("figure", { class: "b-fig" }, h("img", { src: b.image, alt: b.imageAlt || b.title, loading: "lazy" })) : null,
+        (b.facts || []).length ? h("dl", { class: "b-facts" }, b.facts.map(([k, v]) => h("div", {}, h("dt", { class: "mono" }, k), h("dd", {}, v)))) : null,
+        (b.points || []).length ? h("ul", { class: "b-points" }, b.points.map((t) => h("li", {}, t))) : null,
+        b.code ? h("details", { class: "b-code" }, h("summary", { class: "mono" }, "View the code (" + (b.codeName || "sketch") + ")"), h("pre", { class: "code mono", tabindex: "0" }, h("code", {}, b.code))) : null);
+      const head = h("button", { class: "b-head", type: "button", "aria-expanded": "false", "aria-controls": id },
+        h("span", { class: "b-ref mono" }, "B" + String(i + 1).padStart(2, "0")),
+        h("span", { class: "b-main" }, h("strong", {}, b.title), h("small", {}, b.line || "")),
+        h("span", { class: "b-meta mono" }, b.context || ""),
+        h("span", { class: "b-tags" }, (b.tags || []).slice(0, 3).map((t) => h("i", { class: "chip" }, t))),
+        h("span", { class: "b-plus", "aria-hidden": "true" }));
+      const row = h("li", { class: "b-row" }, head, body);
+      head.addEventListener("click", () => { const open = head.getAttribute("aria-expanded") === "true"; head.setAttribute("aria-expanded", String(!open)); row.classList.toggle("is-open", !open); body.hidden = open; });
+      list.append(row);
+    });
+  })();
+
   /* ---------- text from profile ---------- */
   $("#lede").textContent = F.intro || "";
   const now = (F.about && F.about.now) || [];
@@ -128,7 +153,7 @@
   let items = [], sel = 0, palOpener = null;
   const actions = () => [
     ...P.map((p) => ({ label: p.title, hint: "Project · " + p.type, slug: p.slug, run: () => go("p/" + p.slug) })),
-    ...[["Projects", "projects"], ["Lab", "lab"], ["About", "about"], ["Contact", "contact"]].map(([l, id]) => ({ label: l, hint: "Section", run: () => { go(id); } })),
+    ...[["Projects", "projects"], ["Builds", "builds"], ["Lab", "lab"], ["About", "about"], ["Contact", "contact"]].map(([l, id]) => ({ label: l, hint: "Section", run: () => { go(id); } })),
     { label: "Lab: Circuit solver", hint: "Lab", run: () => AA.openTab && AA.openTab("spice") },
     { label: "Lab: Toolpath viewer", hint: "Lab", run: () => AA.openTab && AA.openTab("path") },
     { label: "Lab: RC filter", hint: "Lab", run: () => AA.openTab && AA.openTab("rc") },
