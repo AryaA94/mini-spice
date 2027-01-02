@@ -329,3 +329,5 @@ html.lenis, html.lenis body { height: auto; } .lenis.lenis-smooth { scroll-behav
 .b-code summary::before { content: "+ "; color: var(--acc); } .b-code[open] summary::before { content: "- "; }
 .b-code pre { max-height: 360px; margin: 0; border-radius: 0 0 12px 12px; border-width: 1px 0 0; }
 @media (max-width: 860px) { .b-head { grid-template-columns: 40px minmax(0, 1fr) 24px; } .b-meta, .b-tags { grid-column: 2 / 3; justify-content: flex-start; } .b-plus { grid-column: 3; grid-row: 1; } .b-body { grid-template-columns: 1fr; padding-left: 6px; } .b-fig, .b-facts { min-width: 0; } .b-code pre { max-width: calc(100vw - 52px); } }
+
+.b-figs { display: grid; gap: 16px; align-content: start; } .b-fig figcaption { margin-top: 8px; color: var(--ink-3); font-size: 13px; }

@@ -46,7 +46,7 @@
       const id = "build-" + b.slug;
       const body = h("div", { class: "b-body", id, role: "region", "aria-label": b.title + " details", hidden: true },
         h("p", { class: "b-sum" }, b.summary || ""),
-        b.image ? h("figure", { class: "b-fig" }, h("img", { src: b.image, alt: b.imageAlt || b.title, loading: "lazy" })) : null,
+        (b.images || []).length ? h("div", { class: "b-figs" }, b.images.map((m) => h("figure", { class: "b-fig" }, h("img", { src: m.src, alt: m.alt || b.title, loading: "lazy" }), m.caption ? h("figcaption", {}, m.caption) : null))) : null,
         (b.facts || []).length ? h("dl", { class: "b-facts" }, b.facts.map(([k, v]) => h("div", {}, h("dt", { class: "mono" }, k), h("dd", {}, v)))) : null,
         (b.points || []).length ? h("ul", { class: "b-points" }, b.points.map((t) => h("li", {}, t))) : null,
         b.code ? h("details", { class: "b-code" }, h("summary", { class: "mono" }, "View the code (" + (b.codeName || "sketch") + ")"), h("pre", { class: "code mono", tabindex: "0" }, h("code", {}, b.code))) : null);
